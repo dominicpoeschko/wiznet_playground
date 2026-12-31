@@ -1,0 +1,183 @@
+name: Build Firmware
+
+on:
+  push:
+    branches: [ master ]
+  pull_request:
+    branches: [ master ]
+
+jobs:
+  # Runs alongside the firmware build, not after it: a compiling image says
+  # nothing about whether the stack inside it is correct, and these checks
+  # finish in about a minute while the build takes longer.
+  #
+  # Every step is a one-line call into scripts/run_host_checks.sh, which is the
+  # same command to run locally before pushing. The checks themselves live in
+  # kvasir_devices (test/net, test/net_fuzz; ctest label net) - its ci.yml runs
+  # them on its own commits, gcc and clang.
+  host_checks:
+    name: Network stack host checks
+    runs-on: ubuntu-latest
+    container:
+      image: docker.io/kvasirio/rp2350:latest
+      # dual_core_test_tsan: where vm.mmap_rnd_bits is 32, TSan starts itself again with ASLR off, which Docker's
+      # default seccomp profile refuses.
+      options: --security-opt seccomp=unconfined
+
+    steps:
+      # All three go into named subdirectories so they end up siblings, which is
+      # the layout scripts/run_host_checks.sh (kvasir_devices next to this repo)
+      # and kvasir_devices' test tree (Kvasir_SDK next to it) resolve. actions/checkout refuses a `path` outside the workspace, so
+      # a literal `../kvasir_devices` is not an option - the main repo has to move
+      # down a level too.
+      #
+      # NOT the /opt/kvasir and /opt/kvasir_devices baked into the image: those
+      # are snapshots from the last container build, and the SDK snapshot is
+      # already stale enough to fail the host build outright.
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          path: wiznet_playground
+
+      - name: Check out kvasir_devices
+        uses: actions/checkout@v7
+        with:
+          repository: kvasir-io/kvasir_devices
+          path: kvasir_devices
+          token: ${{ secrets.CROSS_REPO_TOKEN || github.token }}
+
+      - name: Check out Kvasir_SDK
+        uses: actions/checkout@v7
+        with:
+          repository: kvasir-io/Kvasir_SDK
+          path: Kvasir_SDK
+          token: ${{ secrets.CROSS_REPO_TOKEN || github.token }}
+
+      - name: Configure git safe directory
+        run: git config --global --add safe.directory "*"
+
+      # Coverage is skipped here and enforced in kvasir_devices' own CI, where
+      # the stack is what changed. Running the ratchet in both repos would mean
+      # a firmware commit could be blocked by a coverage floor it cannot move.
+      - name: Run host checks
+        working-directory: wiznet_playground
+        run: ./scripts/run_host_checks.sh --skip coverage
+
+      # The two cores of the dual-core image: their wiring on two threads, in a time
+      # of its own, once per sanitizer (host/tests/dual_core_test.cpp).
+      - name: Run the dual-core wiring on two threads
+        working-directory: wiznet_playground
+        run: |
+          cmake -S host -B build/host -G Ninja -DCMAKE_CXX_COMPILER=clang++
+          cmake --build build/host --target dual_core_test dual_core_test_tsan wiznet_host_dual
+          build/host/dual_core_test
+          build/host/dual_core_test_tsan
+          build/host/wiznet_host_dual 2>&1 | grep -q '^usage: wiznet_host'
+
+      # The application as a Linux program (host/: src/NetMain.hpp on a tap device).
+      # Built here so that it cannot rot, and asked how it is called - what can be
+      # said about it without a network. Its suites (scripts/hostcheck.sh) need a
+      # network namespace and the real clock: a bench check, like devcheck.sh.
+      - name: Build the application as a Linux program
+        working-directory: wiznet_playground
+        run: |
+          cmake -S host -B build/host -G Ninja -DCMAKE_CXX_COMPILER=clang++
+          # `irqload`: its bounds, its schedule and that every job ends (src/services/IrqLoad.hpp)
+          cmake --build build/host --target irq_load_test
+          build/host/irq_load_test
+          cmake --build build/host
+          # the addresses' log lines and group joins, once each (src/services/AddressWatch.hpp)
+          build/host/address_watch_test
+          build/host/wiznet_host 2>&1 | grep -q '^usage: wiznet_host'
+          # the radio's stored networks, and the cell scripts/wifi_settings.py writes (made-up networks)
+          printf '%s\n' 'WIZNET_WIFI_SSID=hostcheck station' 'WIZNET_WIFI_PASSPHRASE=hostcheck-station-psk' \
+            'WIZNET_AP_SSID=hostcheck ap' 'WIZNET_AP_PASSPHRASE=hostcheck-ap-psk' >build/host/wifi.conf
+          chmod 600 build/host/wifi.conf
+          python3 -B scripts/wifi_settings.py region --wifi-credentials build/host/wifi.conf --out build/host/wifi.bin
+          build/host/wifi_settings_test build/host/wifi.bin
+          # ... and the application's start from them, on the radio's driver and a model of its chip
+          build/host/wifi_start_test
+
+  build_firmware:
+    runs-on: ubuntu-latest
+    container:
+      image: docker.io/kvasirio/rp2350:latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+
+      - name: Configure git safe directory
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+      - name: Build firmware
+        run: ./scripts/build.sh
+
+      # What the network code in RAM calls in flash: a new function that is neither marked (KVASIR_WARM_FUNC) nor in the
+      # list fails here, by name. The list says how it is made.
+      - name: Functions the hot code calls in flash
+        run: >-
+          python3 -B /opt/kvasir/cmake/tools/warm_funcs.py --accepted scripts/warm_funcs_accepted.txt
+          docker_build/release_log_warm.txt docker_build/ch390_release_log_warm.txt
+          docker_build/t1s_release_log_warm.txt docker_build/wifi_release_log_warm.txt
+
+      # clang-tidy over the tree just built (the image's Kvasir_SDK: its tools/tidy.py and .clang-tidy, the same SDK the
+      # firmware was built with): this repository's findings fail, the libraries' are counted as foreign
+      - name: clang-tidy
+        uses: kvasir-io/Kvasir_SDK/.github/actions/tidy@master
+        timeout-minutes: 30
+        with:
+          trees: docker_build
+          sdk: /opt/kvasir
+
+      - name: Upload firmware artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: firmware
+          path: |
+            docker_build/*.bin
+            docker_build/*.hex
+            docker_build/*.elf
+            docker_build/*.uf2
+            docker_build/*.lst
+            docker_build/*.map
+            docker_build/*_string_constants.json
+
+  release:
+    runs-on: ubuntu-latest
+    # a repository's workflow token only reads by default; this job creates the release
+    permissions:
+      contents: write
+    needs: build_firmware
+    if: github.ref == 'refs/heads/master'
+
+    steps:
+      - name: checkout repo
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: download firmware
+        uses: actions/download-artifact@v8
+        with:
+          name: firmware
+          path: build
+
+      - name: zip firmware
+        uses: montudor/action-zip@v1
+        with:
+          args: zip -qq -r firmware.zip build
+
+      - name: create release
+        uses: ncipollo/release-action@v1
+        with:
+          artifacts: firmware.zip
+          tag: build-${{ github.run_number }}-${{ github.sha }}
+          name: Build ${{ github.run_number }} (${{ github.sha }})
+          body: |
+            Automated build from commit ${{ github.sha }}
+            Run number: ${{ github.run_number }}
+            Commit: ${{ github.event.head_commit.message }}
+          prerelease: true

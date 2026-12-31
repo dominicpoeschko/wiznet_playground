@@ -1,0 +1,39 @@
+# clangd configuration for this tree.
+#
+# The stack is header-only, so clangd never gets to see a header the way the
+# compiler does. main.cpp includes HWConfig.hpp first - which is what defines
+# `Kvasir::PinConfig::CurrentChip` - and only then the chip and service headers
+# that consume it. clangd instead opens one header and compiles it standalone
+# as `-x c++-header`, so that definition is simply absent, `core/SystemControl.hpp`
+# fails on line 1, and -ferror-limit fills the rest of the file with cascade
+# noise that has nothing to do with the code under the cursor. That is the whole
+# of what docs/WORKFLOW.md used to describe as "clangd diagnostics in this tree
+# are frequently wrong".
+#
+# Forcing the same prelude the compiler gets restores it: 12/38 headers clean
+# and 364 diagnostics became 38/38 and 0. Measure any change to this file with
+# scripts/clangd_check.py - do not adjust it on a hunch.
+#
+# PathExclude keeps the two config headers out of it. HWConfig.hpp includes
+# HWConfigCommon.hpp, so force-including it while checking either of them is a
+# self-include: harmless to the build, but it made HWConfigCommon.hpp report a
+# suppressed `too many errors` cascade with no diagnostics to show for it.
+If:
+    # Paths here are relative to this file's directory, not absolute.
+    PathExclude: [src/HWConfig\.hpp, src/HWConfigCommon\.hpp]
+
+CompileFlags:
+    Add: [-include, HWConfig.hpp]
+
+---
+# Applies to every file in the tree.
+Diagnostics:
+    # The firmware is built -Weverything with a curated disable list, and the
+    # compiler is the authority on that (see Kvasir_SDK/cmake/compiler_common.cmake).
+    # clangd re-running clang-tidy on top would report a different set from the
+    # one the build enforces, and USE_TIDY is deliberately off.
+    ClangTidy:
+        Remove: ["*"]
+
+Index:
+    Background: Build

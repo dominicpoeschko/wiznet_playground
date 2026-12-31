@@ -1,0 +1,38 @@
+build
+build_*
+docker_build
+compile_commands.json
+# .clangd is NOT ignored: it is a measured configuration, not a scratch file.
+# See scripts/clangd_check.py for what it is worth.
+.cache
+.devcontainer/.env
+.devcontainer/jlink.conf
+
+# Python bytecode from the test scripts
+__pycache__/
+*.pyc
+
+# RTT capture logs (devcycle.sh writes rtt_log/<target>/ at the repo root when
+# run from here) and soak reports. Both are generated, both are large.
+rtt_log/
+soak_logs/
+
+# Firmware artefacts. These normally live under build/, but devcycle.sh and the
+# flash targets reference them from the repo root too - belt and braces.
+*.elf
+*.hex
+*.map
+*.uf2
+*.bin
+*.lst
+
+# Editor / OS
+*.swp
+*~
+.idea/
+.vscode/
+.DS_Store
+
+# Personal Claude Code state: which MCP servers this machine has approved.
+.claude/settings.local.json
+justfile

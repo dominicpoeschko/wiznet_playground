@@ -1,0 +1,6 @@
+# SC2329 "This function is never invoked" is off. The long scripts' bodies are
+# one { ... } group ("THE BRACES" in scripts/devcheck.sh), and shellcheck 0.11
+# checks a function only when it sits inside such a group - none at the top
+# level, not even a dead one - and then it misses calls through `trap` or "$@"
+# (it named t1s_two_node.sh's trap handler). Off loses nothing it checked before.
+disable=SC2329

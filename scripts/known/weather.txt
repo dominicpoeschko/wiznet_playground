@@ -1,0 +1,621 @@
+# The weather: counters that may move on a clean suite run, per board and suite, with a measured bound (weather.py).
+#
+# One entry a line:  <backend> <suite> <counter> <bound>  measured=YYYY-MM-DD expires=YYYY-MM-DD  # the REASON
+#
+# backend: the image's prefix (wired = the W5500 images without one, dual, t1s, wifi, ch390); suite: one of
+# run_all.sh / soak.py; either may be *. The bound is per suite run. soak.py judges every suite run against this
+# list (failing_counters), run_all.sh --weather <backend> every suite (devcheck.sh passes it). A watched counter
+# (weather.py WATCHED: a name that says drop, repair or malfunction) that moves and is not here, or moves past its
+# bound, is a malfunction of that run. Past its day, without a reason, or expiring more than 90 days after the check,
+# an entry excuses nothing.
+#
+# A bound is a rate `N/s`, over the time between the two readings of the counters (other hosts' frames), or a sum:
+# `N` is so many a run; `N*half_open` and `N*beyond_backlog` are N a pass for each connection the robustness suite's
+# half-open case leaves waiting in the board's listen backlog, or opens beyond it: computed from its traits (weather.py
+# held) as they are now, not as they were measured; `<counter>` is what that counter moved in the same run.
+#
+# Recorded by `weather.py record` from the clean suite runs (passed, no fault injected, counters read) of the newest
+# soaks of each image: the largest delta a run, times 1.5. The wired entries come from the one soak of the wired
+# image (2026-11-24, before rounds one to three of plans/net_test_strategy); every bound is measured again at the
+# soak of wave E and the list replaced by what that soak records. Many counters move by design in a suite that
+# provokes them - robustness and raw send malformed and forged frames, scenarios loses frames on purpose, limits
+# drains the pools - which is why an entry names its suite.
+#
+# The `faults` entries hold for each case of that suite and each pause behind one, for what the injected fault does not
+# explain (fault_excuses.py); `faults/<case>` for that case alone, and not for the pause behind it.
+# The first of them come from the device logs of the old soaks' fault runs (29 T1S, 16 radio: every counter's changes
+# are in the .rttlog): the most a whole run moved beyond that, so no case moved more. The W5500 and CH390 images need
+# none (127 and 118 runs) - but what those runs did show is no weather either: a second rx_pointer_resets on the CH390
+# until 2026-11-27, a second chip restart and a link_silent_restarts on the radio on 2026-11-28, both of them bugs.
+#
+# drv.stage_lost (every driver: frames the staging ring had taken, dropped at a chip restart or a lost link) has no
+# entry: no clean suite run restarted a chip or lost the link (no chip_restarts, link_timeouts, cmd_q_stalls entry), so
+# any movement outside the fault suite is a malfunction until wave E's soak records otherwise.
+#
+# drv.sdpcm_bad_headers (the radio) has no entry either, not even for a chip restart: what moved it until 2026-12-23
+# were the chip's frames on the event channel without an event, two after each of its starts and more under load. They
+# have a counter of their own, drv.eventless_frames, a measurement nobody judges.
+#
+# Generated from:
+#   build/soak/20261124_173621_sanitize
+#   build/soak/20261202_143936_ch390_sanitize
+#   build/soak/20261202_180849_ch390_sanitize
+#   build/soak/20261214_170007_ch390_sanitize
+#   build/soak/20261201_184701_dual_sanitize
+
+ch390 dhcp net.dhcp_server_pool_exhausted 2 measured=2026-12-14 expires=2027-03-14 # max 1/run x1.5
+ch390 dhcp net.frames_dropped_not_for_us 6 measured=2026-12-14 expires=2027-03-14 # max 4/run x1.5
+ch390 dhcp net.icmp_errors_ignored 17 measured=2026-12-14 expires=2027-03-14 # max 11/run x1.5
+ch390 dhcp net.udp_dropped_no_socket 2 measured=2026-12-14 expires=2027-03-14 # max 1/run x1.5
+ch390 dhcp net.udp_send_refused 2 measured=2026-12-14 expires=2027-03-14 # max 1/run x1.5
+ch390 ipv6 drv.rx_overflow_frames 374 measured=2026-12-14 expires=2027-03-14 # max 249/run x1.5
+ch390 ipv6 net.icmpv6_errors_sent 2 measured=2026-12-14 expires=2027-03-14 # max 1/run x1.5
+ch390 ipv6 net.tcp_dropped_no_connection 2 measured=2026-12-14 expires=2027-03-14 # max 1/run x1.5
+ch390 ipv6 net.tcp_resets_sent 2 measured=2026-12-14 expires=2027-03-14 # max 1/run x1.5
+ch390 ipv6 net.tcp_retransmit_timeouts 2 measured=2026-12-14 expires=2027-03-14 # max 1/run x1.5
+ch390 ipv6 net.tcp_rx_duplicate_segments 3 measured=2026-12-14 expires=2027-03-14 # max 2/run x1.5
+ch390 ipv6 net.udp_dropped_no_socket 3 measured=2026-12-14 expires=2027-03-14 # max 2/run x1.5
+ch390 mixed drv.rx_errors 9 measured=2026-12-14 expires=2027-03-14 # max 6/run x1.5
+ch390 mixed drv.rx_overflow_frames 7494 measured=2026-12-14 expires=2027-03-14 # max 4996/run x1.5
+ch390 mixed drv.rx_overflows 71 measured=2026-12-14 expires=2027-03-14 # max 47/run x1.5
+ch390 mixed drv.rx_reset_repeats 17 measured=2026-12-14 expires=2027-03-14 # max 11/run x1.5
+ch390 mixed net.frames_dropped_not_for_us 9 measured=2026-12-14 expires=2027-03-14 # max 6/run x1.5
+ch390 mixed net.tcp_out_of_order_dropped 902 measured=2026-12-14 expires=2027-03-14 # max 601/run x1.5
+ch390 mixed net.tcp_out_of_order_parked 20448 measured=2026-12-14 expires=2027-03-14 # max 13632/run x1.5
+ch390 mixed net.tcp_retransmit_timeouts 3 measured=2026-12-14 expires=2027-03-14 # max 2/run x1.5
+ch390 mixed net.tcp_rx_duplicate_segments 2 measured=2026-12-14 expires=2027-03-14 # max 1/run x1.5
+ch390 mixed net.tcp_rx_fin_out_of_order 3 measured=2026-12-14 expires=2027-03-14 # max 2/run x1.5
+ch390 mixed net.udp_dropped_no_socket 9 measured=2026-12-14 expires=2027-03-14 # max 6/run x1.5
+ch390 raw drv.rx_errors 2 measured=2026-12-14 expires=2027-03-14 # max 1/run x1.5
+ch390 raw drv.rx_overflow_frames 284 measured=2026-12-14 expires=2027-03-14 # max 189/run x1.5
+ch390 raw drv.rx_overflows 3 measured=2026-12-14 expires=2027-03-14 # max 2/run x1.5
+ch390 raw drv.stage_drops 108 measured=2026-12-14 expires=2027-03-14 # max 72/run x1.5
+ch390 raw net.fragments_dropped 10 measured=2026-12-23 expires=2027-03-23 # frag-overlap: 10 datagrams, exact, by the packets the test sends
+ch390 raw net.frames_dropped_checksum 129 measured=2026-12-23 expires=2027-03-23 # max 94/run in 2 runs; 1.5 x the 69 of before ip-checksum's packets arrived with a wrong checksum + its 25
+ch390 raw net.frames_dropped_malformed 128 measured=2026-12-14 expires=2027-03-14 # max 85/run x1.5
+ch390 raw net.frames_dropped_not_for_us 12 measured=2026-12-14 expires=2027-03-14 # max 8/run x1.5
+ch390 raw net.icmp_errors_ignored 9 measured=2026-12-14 expires=2027-03-14 # max 6/run x1.5
+ch390 raw net.icmp_errors_rate_limited 400 measured=2026-12-23 expires=2027-03-23 # the suite sends 400 datagrams to a closed port, each is answered or counted here: no more than 400 can be. 379 where all arrive (the first 21 answered)
+ch390 raw net.icmp_errors_sent 32 measured=2026-12-14 expires=2027-03-14 # max 21/run x1.5
+ch390 raw net.neighbor_parked_dropped 282525 measured=2026-12-14 expires=2027-03-14 # max 188350/run x1.5
+ch390 raw net.neighbor_resolution_failed 12 measured=2026-12-14 expires=2027-03-14 # max 8/run x1.5
+ch390 raw net.neighbor_unreachable 11 measured=2026-12-14 expires=2027-03-14 # max 7/run x1.5
+ch390 raw net.reassembly_evictions 11 measured=2026-12-23 expires=2027-03-23 # frag-abandon: 15 first fragments into 4 places, exact, by the packets the test sends
+ch390 raw net.reassembly_timeouts 4 measured=2026-12-23 expires=2027-03-23 # what a raw suite before left unfinished, counted when its place is taken again: at most the 4 places of a family
+ch390 raw net.tcp_bad_flags_dropped 5 measured=2026-12-14 expires=2027-03-14 # max 3/run x1.5
+ch390 raw net.tcp_connections_refused 44 measured=2026-12-14 expires=2027-03-14 # max 29/run x1.5
+ch390 raw net.tcp_dropped_no_connection 339 measured=2026-12-14 expires=2027-03-14 # max 226/run x1.5
+ch390 raw net.tcp_dup_acks 5 measured=2026-12-14 expires=2027-03-14 # max 3/run x1.5
+ch390 raw net.tcp_fast_retransmits 2 measured=2026-12-14 expires=2027-03-14 # max 1/run x1.5
+ch390 raw net.tcp_half_open_timeouts 2 measured=2026-12-14 expires=2027-03-14 # max 1/run x1.5
+ch390 raw net.tcp_keepalive_giveups 30 measured=2026-12-14 expires=2027-03-14 # max 20/run x1.5
+ch390 raw net.tcp_out_of_order_parked 2 measured=2026-12-14 expires=2027-03-14 # max 1/run x1.5
+ch390 raw net.tcp_resets_sent 45 measured=2026-12-14 expires=2027-03-14 # max 30/run x1.5
+ch390 raw net.tcp_retransmit_timeouts 267 measured=2026-12-20 expires=2027-03-20 # max 178/run x1.5 (round-eight devcheck, 2026-12-20, one run)
+ch390 raw net.tcp_retransmits_still_parked 9 measured=2026-12-20 expires=2027-03-20 # max 6/run x1.5 (round-eight devcheck, 2026-12-20, one run)
+ch390 raw net.tcp_segments_refused 40 measured=2026-12-23 expires=2027-03-23 # keepalive-reclaim: 20 connections whose peers vanished give up in one pass, at most two segments each for a full staging ring; nobody misses them. 21 at most in 9 runs since 2026-12-14 (188393 in one of 2026-12-02: that code is gone, and a bound from it judges nothing)
+ch390 raw net.tcp_syn_ack_dropped 62 measured=2026-12-14 expires=2027-03-14 # max 41/run x1.5
+ch390 raw net.udp_dropped_no_socket 410 measured=2026-12-23 expires=2027-03-23 # the same 400 datagrams, all counted where all arrive, and other hosts' broadcasts, 6 a run at most (120 runs) x1.5
+ch390 raw net.udp_send_refused 3 measured=2026-12-23 expires=2027-03-23 # max 2/run x1.5: mDNS repeats an announcement one second after an address expired, into the 300 IGMP queries that fill the send ring
+ch390 robustness drv.rx_errors 116 measured=2026-12-14 expires=2027-03-14 # max 77/run x1.5
+ch390 robustness drv.rx_overflow_frames 7709 measured=2026-12-14 expires=2027-03-14 # max 5139/run x1.5
+ch390 robustness drv.rx_overflows 858 measured=2026-12-21 expires=2027-03-21 # PIO bus: overflow episodes 286/pass (ROCR is read every 500 ms and sits near 255, so it cannot show the loss; frames taken in rose 22 %); re-record from the first PIO soak; 2 passes x1.5
+ch390 robustness net.fragments_dropped 75 measured=2026-12-14 expires=2027-03-14 # max 50/run x1.5
+ch390 robustness net.frames_dropped_not_for_us 6 measured=2026-12-14 expires=2027-03-14 # max 4/run x1.5
+ch390 robustness net.icmp_errors_ignored 18 measured=2026-12-14 expires=2027-03-14 # max 12/run x1.5
+ch390 robustness net.reassembly_timeouts 12 measured=2026-12-14 expires=2027-03-14 # max 8/run x1.5
+ch390 robustness net.tcp_cwnd_restarts 3 measured=2026-12-14 expires=2027-03-14 # max 2/run x1.5
+ch390 robustness net.tcp_dropped_no_connection 203 measured=2026-12-14 expires=2027-03-14 # max 135/run x1.5
+ch390 robustness net.tcp_resets_sent 161 measured=2026-12-14 expires=2027-03-14 # max 107/run x1.5
+ch390 robustness net.tcp_retransmit_timeouts 2*half_open+8 measured=2026-12-14 expires=2027-03-14 # the half-open case as in the entry for every board, and 8 a run for the other cases (max 5/run x1.5)
+ch390 robustness net.udp_dropped_no_socket 3 measured=2026-12-14 expires=2027-03-14 # max 2/run x1.5
+ch390 robustness drv.stage_drops 33 measured=2026-12-21 expires=2027-03-21 # staging ring of 24 vs ~20 connections closing in one pass after the half-open release (2 frames each); refused segments are sent again next pass (round ten, 2026-12-21); 11/pass x 2 soak passes x1.5
+ch390 robustness net.tcp_segments_refused 33 measured=2026-12-21 expires=2027-03-21 # staging ring of 24 vs ~20 connections closing in one pass after the half-open release (2 frames each); refused segments are sent again next pass (round ten, 2026-12-21); 11/pass x 2 soak passes x1.5
+ch390 scenarios drv.rx_errors 2 measured=2026-12-14 expires=2027-03-14 # max 1/run x1.5
+ch390 scenarios drv.rx_overflow_frames 65 measured=2026-12-14 expires=2027-03-14 # max 43/run x1.5
+ch390 scenarios drv.rx_overflows 15 measured=2026-12-14 expires=2027-03-14 # max 10/run x1.5
+ch390 scenarios net.frames_dropped_not_for_us 14 measured=2026-12-14 expires=2027-03-14 # max 9/run x1.5
+ch390 scenarios net.tcp_challenge_acks 63 measured=2026-12-14 expires=2027-03-14 # max 42/run x1.5
+ch390 scenarios net.tcp_cwnd_restarts 5 measured=2026-12-14 expires=2027-03-14 # max 3/run x1.5
+ch390 scenarios net.tcp_dropped_no_connection 74 measured=2026-12-23 expires=2027-03-23 # max 49/run x1.5, with the PC at load 44 to 57: late segments of the PC for connections that are closed
+ch390 scenarios net.tcp_dup_acks 50 measured=2026-12-23 expires=2027-03-23 # slow-reader, whose first burst overruns the PC's shrunken buffer: 13 (7 repairs, 2 timeouts) in 21 of 27 runs, 11 or 12 in four, and 29 or 32 (10 or 12, 4) in two, one on the CH390 and one on the W5500 board; lossy-link adds 4, deviation 2, 9 at most
+ch390 scenarios net.tcp_fast_retransmits 2 measured=2026-12-14 expires=2027-03-14 # max 1/run x1.5
+ch390 scenarios net.tcp_out_of_order_dropped 12 measured=2026-12-14 expires=2027-03-14 # max 8/run x1.5
+ch390 scenarios net.tcp_out_of_order_parked 519 measured=2026-12-14 expires=2027-03-14 # max 346/run x1.5
+ch390 scenarios net.tcp_paws_dropped 87 measured=2026-12-23 expires=2027-03-23 # lossy-link loses and reorders at random: 31 a run, deviation 10, 50 at most in 14 runs; a healthy run passes the bound once in 100000 (negative binomial with this mean and deviation; x1.5 of the largest of a few runs is passed every few soaks). A suite that loses nothing on purpose has the counter at 0 or next to it
+ch390 scenarios net.tcp_resets_sent 3 measured=2026-12-14 expires=2027-03-14 # max 2/run x1.5
+ch390 scenarios net.tcp_retransmit_timeouts 6 measured=2026-12-23 expires=2027-03-23 # max 4/run x1.5: slow-reader, see tcp_dup_acks
+ch390 scenarios net.tcp_rx_duplicate_segments 68 measured=2026-12-23 expires=2027-03-23 # the same: 25 a run, deviation 8, 38 at most in 14 runs
+ch390 scenarios net.tcp_rx_fin_out_of_order 5 measured=2026-12-14 expires=2027-03-14 # max 3/run x1.5
+ch390 scenarios net.tcp_rx_no_chunk 29 measured=2026-12-14 expires=2027-03-14 # max 19/run x1.5
+ch390 scenarios net.tcp_rx_short_accept 6 measured=2026-12-14 expires=2027-03-14 # max 4/run x1.5
+ch390 scenarios net.tcp_sack_retransmits 2 measured=2026-12-14 expires=2027-03-14 # max 1/run x1.5
+ch390 scenarios net.tcp_timeout_repairs 18 measured=2026-12-23 expires=2027-03-23 # max 12/run x1.5: slow-reader, see tcp_dup_acks
+ch390 scenarios net.udp_dropped_no_socket 9 measured=2026-12-14 expires=2027-03-14 # max 6/run x1.5
+ch390 scenarios drv.stage_drops 3 measured=2026-12-20 expires=2027-03-20 # to judge: PIO bus default (2026-12-20), 2/run on one devcheck --quick; round ten looks at why (staging vs the TX FIFO turn) x1.5
+ch390 scenarios net.tcp_loss_probe_repairs 4 measured=2026-12-23 expires=2027-03-23 # 0 so far, the bound of t1s: lossy-link drops packets on purpose; a probe whose segment or acknowledgement was dropped is a repair, RFC 8985 section 7.4.2
+ch390 scenarios net.tcp_segments_refused 3 measured=2026-12-20 expires=2027-03-20 # to judge: PIO bus default (2026-12-20), 2/run on one devcheck --quick; round ten looks at why (staging vs the TX FIFO turn) x1.5
+ch390 services net.frames_dropped_not_for_us 2 measured=2026-12-14 expires=2027-03-14 # max 1/run x1.5
+ch390 slaac net.frames_dropped_not_for_us 20 measured=2026-12-14 expires=2027-03-14 # max 13/run x1.5
+ch390 slaac net.udp_dropped_no_socket 5 measured=2026-12-14 expires=2027-03-14 # max 3/run x1.5
+ch390 speed-download net.frames_dropped_not_for_us 6 measured=2026-12-14 expires=2027-03-14 # max 4/run x1.5
+ch390 speed-download net.tcp_dropped_no_connection 17 measured=2026-12-14 expires=2027-03-14 # max 11/run x1.5
+ch390 speed-download net.udp_dropped_no_socket 2 measured=2026-12-14 expires=2027-03-14 # max 1/run x1.5
+ch390 speed-echo drv.rx_overflow_frames 92 measured=2026-12-14 expires=2027-03-14 # max 61/run x1.5
+ch390 speed-echo drv.rx_overflows 59 measured=2026-12-14 expires=2027-03-14 # max 39/run x1.5
+ch390 speed-echo net.frames_dropped_not_for_us 6 measured=2026-12-14 expires=2027-03-14 # max 4/run x1.5
+ch390 speed-echo net.tcp_out_of_order_parked 483 measured=2026-12-14 expires=2027-03-14 # max 322/run x1.5
+ch390 speed-echo net.tcp_rx_duplicate_segments 2 measured=2026-12-14 expires=2027-03-14 # max 1/run x1.5
+ch390 speed-echo net.udp_dropped_no_socket 2 measured=2026-12-14 expires=2027-03-14 # max 1/run x1.5
+ch390 speed-upload net.frames_dropped_not_for_us 2 measured=2026-12-14 expires=2027-03-14 # max 1/run x1.5
+ch390 speed-upload net.tcp_rx_duplicate_segments 3 measured=2026-12-14 expires=2027-03-14 # max 2/run x1.5
+ch390 speed-upload net.udp_dropped_no_socket 2 measured=2026-12-14 expires=2027-03-14 # max 1/run x1.5
+ch390 test drv.rx_errors 14 measured=2026-12-14 expires=2027-03-14 # max 9/run x1.5
+ch390 test drv.rx_overflow_frames 7598 measured=2026-12-14 expires=2027-03-14 # max 5065/run x1.5
+ch390 test drv.rx_overflows 506 measured=2026-12-14 expires=2027-03-14 # max 337/run x1.5
+ch390 test drv.rx_reset_repeats 2 measured=2026-12-14 expires=2027-03-14 # max 1/run x1.5
+ch390 test drv.stage_drops 5267 measured=2026-12-14 expires=2027-03-14 # max 3511/run x1.5
+ch390 test net.frames_dropped_not_for_us 6 measured=2026-12-14 expires=2027-03-14 # max 4/run x1.5
+ch390 test net.icmp_errors_ignored 21 measured=2026-12-14 expires=2027-03-14 # max 14/run x1.5
+ch390 test net.icmp_errors_sent 3 measured=2026-12-14 expires=2027-03-14 # max 2/run x1.5
+ch390 test net.tcp_dropped_no_connection 80 measured=2026-12-14 expires=2027-03-14 # max 53/run x1.5
+ch390 test net.tcp_dup_acks 12 measured=2026-12-21 expires=2027-03-21 # max 8/run; one run, CH390 on the PIO bus with flow control (board runs after round ten, 2026-12-21); the soak re-records x1.5
+ch390 test net.tcp_duplicate_syns 2 measured=2026-12-21 expires=2027-03-21 # max 1/run; one run, CH390 on the PIO bus with flow control (board runs after round ten, 2026-12-21); the soak re-records x1.5
+ch390 test net.tcp_fast_retransmits 2 measured=2026-12-21 expires=2027-03-21 # max 1/run; one run, CH390 on the PIO bus with flow control (board runs after round ten, 2026-12-21); the soak re-records x1.5
+ch390 test net.tcp_out_of_order_parked 342 measured=2026-12-14 expires=2027-03-14 # max 228/run x1.5
+ch390 test net.tcp_resets_sent 3 measured=2026-12-14 expires=2027-03-14 # max 2/run x1.5
+ch390 test net.tcp_retransmit_timeouts 2 measured=2026-12-21 expires=2027-03-21 # max 1/run; one run, CH390 on the PIO bus with flow control (board runs after round ten, 2026-12-21); the soak re-records x1.5
+ch390 test net.tcp_rx_duplicate_segments 11 measured=2026-12-23 expires=2027-03-23 # max 7/run x1.5, with the PC at load 44 to 57: the PC sends a segment again whose acknowledgement it read late; seen in captures of the radio, not of this board
+ch390 test net.tcp_sack_retransmits 2 measured=2026-12-21 expires=2027-03-21 # max 1/run; one run, CH390 on the PIO bus with flow control (board runs after round ten, 2026-12-21); the soak re-records x1.5
+ch390 test net.tcp_segments_refused 5+net.tcp_send_backpressure measured=2026-12-23 expires=2027-03-23 # beyond the new data the full staging ring sent back, which goes out in a later pass (tcp_send_backpressure counts it): what is left is a refused repair or FIN. 0 in five batteries (up to 119 refused)
+ch390 test net.tcp_syn_ack_dropped 2 measured=2026-12-21 expires=2027-03-21 # max 1/run; one run, CH390 on the PIO bus with flow control (board runs after round ten, 2026-12-21); the soak re-records x1.5
+ch390 test net.tcp_syn_acks_repeated 2 measured=2026-12-21 expires=2027-03-21 # max 1/run; one run, CH390 on the PIO bus with flow control (board runs after round ten, 2026-12-21); the soak re-records x1.5
+ch390 test net.tcp_timeout_repairs 8 measured=2026-12-21 expires=2027-03-21 # max 5/run; one run, CH390 on the PIO bus with flow control (board runs after round ten, 2026-12-21); the soak re-records x1.5
+ch390 test net.udp_dropped_no_socket 9 measured=2026-12-14 expires=2027-03-14 # max 6/run x1.5
+ch390 test net.udp_send_refused 5262 measured=2026-12-14 expires=2027-03-14 # max 3508/run x1.5
+dual dhcp net.dhcp_server_pool_exhausted 2 measured=2026-12-02 expires=2027-03-02 # max 1/run x1.5
+dual dhcp net.icmp_errors_ignored 17 measured=2026-12-02 expires=2027-03-02 # max 11/run x1.5
+dual dhcp net.udp_send_refused 2 measured=2026-12-02 expires=2027-03-02 # max 1/run x1.5
+dual ipv6 net.icmpv6_errors_sent 2 measured=2026-12-02 expires=2027-03-02 # max 1/run x1.5
+dual ipv6 net.tcp_dropped_no_connection 2 measured=2026-12-02 expires=2027-03-02 # max 1/run x1.5
+dual ipv6 net.tcp_resets_sent 2 measured=2026-12-02 expires=2027-03-02 # max 1/run x1.5
+dual ipv6 net.udp_dropped_no_socket 2 measured=2026-12-02 expires=2027-03-02 # max 1/run x1.5
+dual mixed net.tcp_out_of_order_dropped 2684 measured=2026-12-02 expires=2027-03-02 # max 1789/run x1.5
+dual mixed net.tcp_out_of_order_evicted 860 measured=2026-12-02 expires=2027-03-02 # max 573/run x1.5
+dual mixed net.tcp_out_of_order_parked 27810 measured=2026-12-02 expires=2027-03-02 # max 18540/run x1.5
+dual mixed net.tcp_rx_duplicate_segments 197 measured=2026-12-02 expires=2027-03-02 # max 131/run x1.5
+dual raw drv.stage_drops 143 measured=2026-12-24 expires=2027-03-24 # as the single-core image: a refused IGMP report owes the report of every group behind it, the IPv6 ones (MLD) too, one try a pass (kvasir_devices NetStack::sayPresence), and each refused try is counted: igmp-query-flood alone 53 to 83 (before 48), every IPv4 group still reported behind the last query. The run 80 (95 and 72 there), max 95 x1.5. Step 17, whose receive turn comes on time, lowers it again: measure anew then
+dual raw net.fragments_dropped 10 measured=2026-12-23 expires=2027-03-23 # frag-overlap: 10 datagrams, exact, by the packets the test sends
+dual raw net.frames_dropped_checksum 129 measured=2026-12-23 expires=2027-03-23 # max 94/run in 1 run; 1.5 x the 69 of before ip-checksum's packets arrived with a wrong checksum + its 25
+dual raw net.frames_dropped_malformed 128 measured=2026-12-02 expires=2027-03-02 # max 85/run x1.5
+dual raw net.icmp_errors_ignored 9 measured=2026-12-02 expires=2027-03-02 # max 6/run x1.5
+dual raw net.icmp_errors_rate_limited 400 measured=2026-12-23 expires=2027-03-23 # the suite sends 400 datagrams to a closed port, each is answered or counted here: no more than 400 can be. 379 where all arrive (the first 21 answered)
+dual raw net.icmp_errors_sent 32 measured=2026-12-02 expires=2027-03-02 # max 21/run x1.5
+dual raw net.neighbor_parked_dropped 280307 measured=2026-12-02 expires=2027-03-02 # max 186871/run x1.5
+dual raw net.neighbor_resolution_failed 12 measured=2026-12-02 expires=2027-03-02 # max 8/run x1.5
+dual raw net.neighbor_unreachable 11 measured=2026-12-02 expires=2027-03-02 # max 7/run x1.5
+dual raw net.reassembly_evictions 11 measured=2026-12-23 expires=2027-03-23 # frag-abandon: 15 first fragments into 4 places, exact, by the packets the test sends
+dual raw net.reassembly_timeouts 4 measured=2026-12-23 expires=2027-03-23 # what a raw suite before left unfinished, counted when its place is taken again: at most the 4 places of a family
+dual raw net.tcp_bad_flags_dropped 5 measured=2026-12-02 expires=2027-03-02 # max 3/run x1.5
+dual raw net.tcp_connections_refused 44 measured=2026-12-02 expires=2027-03-02 # max 29/run x1.5
+dual raw net.tcp_dropped_no_connection 341 measured=2026-12-02 expires=2027-03-02 # max 227/run x1.5
+dual raw net.tcp_dup_acks 5 measured=2026-12-02 expires=2027-03-02 # max 3/run x1.5
+dual raw net.tcp_fast_retransmits 2 measured=2026-12-02 expires=2027-03-02 # max 1/run x1.5
+dual raw net.tcp_half_open_timeouts 2 measured=2026-12-02 expires=2027-03-02 # max 1/run x1.5
+dual raw net.tcp_keepalive_giveups 30 measured=2026-12-02 expires=2027-03-02 # max 20/run x1.5
+dual raw net.tcp_out_of_order_parked 2 measured=2026-12-02 expires=2027-03-02 # max 1/run x1.5
+dual raw net.tcp_resets_sent 45 measured=2026-12-02 expires=2027-03-02 # max 30/run x1.5
+dual raw net.tcp_retransmit_timeouts 264 measured=2026-12-21 expires=2027-03-21 # max 176/run x1.5 (W5500 devcheck after round nine, 2026-12-21)
+dual raw net.tcp_retransmits_still_parked 9 measured=2026-12-21 expires=2027-03-21 # max 6/run x1.5 (W5500 devcheck after round nine, 2026-12-21)
+dual raw net.tcp_segments_refused 40 measured=2026-12-23 expires=2027-03-23 # keepalive-reclaim: 20 connections whose peers vanished give up in one pass, at most two segments each for a full staging ring; nobody misses them. 6 in the trial soak (186914 in one of 2026-12-01: that code is gone, and a bound from it judges nothing)
+dual raw net.tcp_syn_ack_dropped 62 measured=2026-12-02 expires=2027-03-02 # max 41/run x1.5
+dual raw net.udp_dropped_no_socket 400 measured=2026-12-23 expires=2027-03-23 # the same 400 datagrams, all counted where all arrive; no other host is on this cable (none in 112 runs)
+dual robustness net.fragments_dropped 75 measured=2026-12-02 expires=2027-03-02 # max 50/run x1.5
+dual robustness net.icmp_errors_ignored 12 measured=2026-12-23 expires=2027-03-23 # udp-garbage closes its socket with echoes still coming, and the PC answers with "port unreachable", at most 6 at once to one address (the burst Linux allows): two passes. 8 to 12 in six runs of the single-core image, whose traits and driver it shares; 11, 8 and 108 in its own trial soak
+dual robustness net.reassembly_timeouts 14 measured=2026-12-23 expires=2027-03-23 # frag-oversize leaves 5 datagrams a pass unfinished, counted when their place is taken again, so up to 4 of the run before count here: 2 x 5 + 4. 8 to 10 in six runs of the single-core image, whose traits and driver it shares; 11, 8 and 108 in its own trial soak
+dual robustness net.tcp_cwnd_restarts 3 measured=2026-12-02 expires=2027-03-02 # max 2/run x1.5
+dual robustness net.tcp_dropped_no_connection 124 measured=2026-12-23 expires=2027-03-23 # two passes of: 21 half-open connections beyond the 20 slots, 30 connects to a closed port, 11 segments behind the reset that closed a full window. 105 to 109 in six runs of the single-core image, whose traits and driver it shares; 11, 8 and 108 in its own trial soak
+dual robustness net.tcp_resets_sent 161 measured=2026-12-02 expires=2027-03-02 # max 107/run x1.5
+dual robustness net.tcp_retransmit_timeouts 2*half_open+5 measured=2026-12-02 expires=2027-03-02 # the half-open case as in the entry for every board, and 5 a run for the other cases (max 3/run x1.5)
+dual robustness net.tcp_rx_duplicate_segments 2 measured=2026-12-02 expires=2027-03-02 # max 1/run x1.5
+dual scenarios drv.stage_drops 3 measured=2026-12-21 expires=2027-03-21 # max 2/run x1.5 (W5500 devcheck after round nine, 2026-12-21)
+dual scenarios net.tcp_challenge_acks 68 measured=2026-12-02 expires=2027-03-02 # max 45/run x1.5
+dual scenarios net.tcp_cwnd_restarts 5 measured=2026-12-02 expires=2027-03-02 # max 3/run x1.5
+dual scenarios net.tcp_dropped_no_connection 67 measured=2026-12-23 expires=2027-03-23 # late segments of the PC for closed connections: the largest of each step on the W5500, added (11 + 5 + 10 + 32 + 9). Up from 28 (one run, 2026-12-21): talker-starvation closes ten uploads (+10), and abrupt-reset draws one more reset of the PC per connection since every second segment with timestamps is acknowledged (16 -> 27 in ten captured runs each)
+dual scenarios net.tcp_dup_acks 50 measured=2026-12-23 expires=2027-03-23 # slow-reader, whose first burst overruns the PC's shrunken buffer: 13 (7 repairs, 2 timeouts) in 21 of 27 runs, 11 or 12 in four, and 29 or 32 (10 or 12, 4) in two, one on the CH390 and one on the W5500 board; lossy-link adds 4, deviation 2, 9 at most
+dual scenarios net.tcp_fast_retransmits 5 measured=2026-12-02 expires=2027-03-02 # max 3/run x1.5
+dual scenarios net.tcp_loss_probe_repairs 4 measured=2026-12-23 expires=2027-03-23 # 1 in 1 run, the bound of t1s: lossy-link drops packets on purpose; a probe whose segment or acknowledgement was dropped is a repair, RFC 8985 section 7.4.2
+dual scenarios net.tcp_out_of_order_dropped 12 measured=2026-12-02 expires=2027-03-02 # max 8/run x1.5
+dual scenarios net.tcp_out_of_order_evicted 9 measured=2026-12-02 expires=2027-03-02 # max 6/run x1.5
+dual scenarios net.tcp_out_of_order_parked 410 measured=2026-12-02 expires=2027-03-02 # max 273/run x1.5
+dual scenarios net.tcp_paws_dropped 140 measured=2026-12-23 expires=2027-03-23 # lossy-link loses and reorders at random: 43 a run, deviation 16, 78 at most in 27 runs of the two W5500 images; a healthy run passes the bound once in 100000 (negative binomial with this mean and deviation; x1.5 of the largest of a few runs is passed every few soaks). A suite that loses nothing on purpose has the counter at 0 or next to it
+dual scenarios net.tcp_retransmit_timeouts 6 measured=2026-12-23 expires=2027-03-23 # max 4/run x1.5: slow-reader, see tcp_dup_acks
+dual scenarios net.tcp_rx_duplicate_segments 149 measured=2026-12-23 expires=2027-03-23 # the same: 45 a run, deviation 17, 76 at most in 27 runs
+dual scenarios net.tcp_rx_fin_out_of_order 3 measured=2026-12-02 expires=2027-03-02 # max 2/run x1.5
+dual scenarios net.tcp_rx_no_chunk 36 measured=2026-12-02 expires=2027-03-02 # max 24/run x1.5
+dual scenarios net.tcp_rx_short_accept 6 measured=2026-12-02 expires=2027-03-02 # max 4/run x1.5
+dual scenarios net.tcp_sack_retransmits 5 measured=2026-12-02 expires=2027-03-02 # max 3/run x1.5
+dual scenarios net.tcp_segments_refused 3 measured=2026-12-21 expires=2027-03-21 # max 2/run x1.5 (W5500 devcheck after round nine, 2026-12-21)
+dual scenarios net.tcp_timeout_repairs 18 measured=2026-12-23 expires=2027-03-23 # max 12/run x1.5: slow-reader, see tcp_dup_acks
+dual slaac net.frames_dropped_not_for_us 12 measured=2026-12-02 expires=2027-03-02 # max 8/run x1.5
+dual speed-download net.tcp_dropped_no_connection 15 measured=2026-12-02 expires=2027-03-02 # max 10/run x1.5
+dual speed-echo net.tcp_dup_acks 14 measured=2026-12-02 expires=2027-03-02 # max 9/run x1.5
+dual speed-echo net.tcp_fast_retransmits 3 measured=2026-12-02 expires=2027-03-02 # max 2/run x1.5
+dual speed-echo net.tcp_out_of_order_dropped 3 measured=2026-12-02 expires=2027-03-02 # max 2/run x1.5
+dual speed-echo net.tcp_out_of_order_parked 14 measured=2026-12-02 expires=2027-03-02 # max 9/run x1.5
+dual speed-echo net.tcp_rack_retransmits_lost 2 measured=2026-12-02 expires=2027-03-02 # max 1/run x1.5
+dual speed-echo net.tcp_rx_duplicate_segments 2 measured=2026-12-02 expires=2027-03-02 # max 1/run x1.5
+dual speed-echo net.tcp_sack_retransmits 3 measured=2026-12-02 expires=2027-03-02 # max 2/run x1.5
+dual speed-upload net.tcp_out_of_order_parked 12 measured=2026-12-02 expires=2027-03-02 # max 8/run x1.5
+dual speed-upload net.tcp_rx_duplicate_segments 5 measured=2026-12-02 expires=2027-03-02 # max 3/run x1.5
+dual test drv.stage_drops 3174 measured=2026-12-02 expires=2027-03-02 # max 2116/run x1.5
+dual test net.icmp_errors_ignored 21 measured=2026-12-02 expires=2027-03-02 # max 14/run x1.5
+dual test net.icmp_errors_sent 3 measured=2026-12-02 expires=2027-03-02 # max 2/run x1.5
+dual test net.tcp_dropped_no_connection 68 measured=2026-12-02 expires=2027-03-02 # max 45/run x1.5
+dual test net.tcp_dup_acks 8 measured=2026-12-02 expires=2027-03-02 # max 5/run x1.5
+dual test net.tcp_fast_retransmits 2 measured=2026-12-02 expires=2027-03-02 # max 1/run x1.5
+dual test net.tcp_out_of_order_parked 12 measured=2026-12-02 expires=2027-03-02 # max 8/run x1.5
+dual test net.tcp_resets_sent 3 measured=2026-12-02 expires=2027-03-02 # max 2/run x1.5
+dual test net.tcp_rx_duplicate_segments 9 measured=2026-12-23 expires=2027-03-23 # max 6/run x1.5 (1, 6 and 2 in three batteries): the PC sent a segment twice, nobody captured why
+dual test net.tcp_sack_retransmits 2 measured=2026-12-02 expires=2027-03-02 # max 1/run x1.5
+dual test net.udp_dropped_no_socket 3 measured=2026-12-02 expires=2027-03-02 # max 2/run x1.5
+dual test net.udp_send_refused 3174 measured=2026-12-02 expires=2027-03-02 # max 2116/run x1.5
+t1s dhcp net.dhcp_server_pool_exhausted 2 measured=2026-12-14 expires=2027-03-14 # max 1/run x1.5
+t1s dhcp net.frames_dropped_not_for_us 6 measured=2026-12-14 expires=2027-03-14 # max 4/run x1.5
+t1s dhcp net.icmp_errors_ignored 17 measured=2026-12-14 expires=2027-03-14 # max 11/run x1.5
+t1s dhcp net.udp_dropped_no_room 2 measured=2026-12-14 expires=2027-03-14 # max 1/run x1.5
+t1s dhcp net.udp_dropped_no_socket 2 measured=2026-12-14 expires=2027-03-14 # max 1/run x1.5
+t1s dhcp net.udp_send_refused 2 measured=2026-12-14 expires=2027-03-14 # max 1/run x1.5
+t1s ipv6 net.frames_dropped_not_for_us 3 measured=2026-12-14 expires=2027-03-14 # max 2/run x1.5
+t1s ipv6 net.icmpv6_errors_sent 2 measured=2026-12-14 expires=2027-03-14 # max 1/run x1.5
+t1s ipv6 net.tcp_dropped_no_connection 2 measured=2026-12-14 expires=2027-03-14 # max 1/run x1.5
+t1s ipv6 net.tcp_out_of_order_dropped 6 measured=2026-12-14 expires=2027-03-14 # max 4/run x1.5
+t1s ipv6 net.tcp_out_of_order_parked 308 measured=2026-12-14 expires=2027-03-14 # max 205/run x1.5
+t1s ipv6 net.tcp_resets_sent 2 measured=2026-12-14 expires=2027-03-14 # max 1/run x1.5
+t1s ipv6 net.tcp_retransmit_timeouts 2 measured=2026-12-14 expires=2027-03-14 # max 1/run x1.5
+t1s ipv6 net.tcp_rx_duplicate_segments 3 measured=2026-12-14 expires=2027-03-14 # max 2/run x1.5
+t1s ipv6 net.tcp_rx_fin_out_of_order 3 measured=2026-12-14 expires=2027-03-14 # max 2/run x1.5
+t1s ipv6 net.udp_dropped_no_room 2 measured=2026-12-14 expires=2027-03-14 # max 1/run x1.5
+t1s ipv6 net.udp_dropped_no_socket 3 measured=2026-12-14 expires=2027-03-14 # max 2/run x1.5
+t1s mixed net.frames_dropped_not_for_us 9 measured=2026-12-14 expires=2027-03-14 # max 6/run x1.5
+t1s mixed net.tcp_out_of_order_dropped 158 measured=2026-12-14 expires=2027-03-14 # max 105/run x1.5
+t1s mixed net.tcp_out_of_order_parked 13344 measured=2026-12-14 expires=2027-03-14 # max 8896/run x1.5
+t1s mixed net.tcp_retransmit_timeouts 2 measured=2026-12-14 expires=2027-03-14 # max 1/run x1.5
+t1s mixed net.tcp_rx_duplicate_segments 2 measured=2026-12-14 expires=2027-03-14 # max 1/run x1.5
+t1s mixed net.tcp_rx_fin_out_of_order 3 measured=2026-12-14 expires=2027-03-14 # max 2/run x1.5
+t1s mixed net.udp_dropped_no_room 2 measured=2026-12-14 expires=2027-03-14 # max 1/run x1.5
+t1s mixed net.udp_dropped_no_socket 6 measured=2026-12-14 expires=2027-03-14 # max 4/run x1.5
+t1s raw drv.stage_drops 291 measured=2026-12-14 expires=2027-03-14 # max 194/run x1.5
+t1s raw net.fragments_dropped 10 measured=2026-12-23 expires=2027-03-23 # frag-overlap: 10 datagrams, exact, by the packets the test sends
+t1s raw net.frames_dropped_checksum 117 measured=2026-12-23 expires=2027-03-23 # max 86/run in 2 runs; 1.5 x the 61 of before ip-checksum's packets arrived with a wrong checksum + its 25
+t1s raw net.frames_dropped_malformed 123 measured=2026-12-14 expires=2027-03-14 # max 82/run x1.5
+t1s raw net.frames_dropped_not_for_us 14 measured=2026-12-14 expires=2027-03-14 # max 9/run x1.5
+t1s raw net.icmp_errors_ignored 9 measured=2026-12-14 expires=2027-03-14 # max 6/run x1.5
+t1s raw net.icmp_errors_rate_limited 400 measured=2026-12-23 expires=2027-03-23 # the suite sends 400 datagrams to a closed port, each is answered or counted here: no more than 400 can be. 379 where all arrive (the first 21 answered); T1S 243 to 374, by the load of the PC that sends them
+t1s raw net.icmp_errors_sent 30 measured=2026-12-14 expires=2027-03-14 # max 20/run x1.5
+t1s raw net.neighbor_parked_dropped 280914 measured=2026-12-14 expires=2027-03-14 # max 187276/run x1.5
+t1s raw net.neighbor_resolution_failed 12 measured=2026-12-14 expires=2027-03-14 # max 8/run x1.5
+t1s raw net.neighbor_unreachable 11 measured=2026-12-14 expires=2027-03-14 # max 7/run x1.5
+t1s raw net.reassembly_evictions 11 measured=2026-12-23 expires=2027-03-23 # frag-abandon: 15 first fragments into 4 places, exact, by the packets the test sends
+t1s raw net.reassembly_timeouts 4 measured=2026-12-23 expires=2027-03-23 # what a raw suite before left unfinished, counted when its place is taken again: at most the 4 places of a family
+t1s raw net.tcp_bad_flags_dropped 5 measured=2026-12-14 expires=2027-03-14 # max 3/run x1.5
+t1s raw net.tcp_connections_refused 47 measured=2026-12-14 expires=2027-03-14 # max 31/run x1.5
+t1s raw net.tcp_dropped_no_connection 132 measured=2026-12-14 expires=2027-03-14 # max 88/run x1.5
+t1s raw net.tcp_dup_acks 5 measured=2026-12-14 expires=2027-03-14 # max 3/run x1.5
+t1s raw net.tcp_fast_retransmits 2 measured=2026-12-14 expires=2027-03-14 # max 1/run x1.5
+t1s raw net.tcp_half_open_timeouts 2 measured=2026-12-14 expires=2027-03-14 # max 1/run x1.5
+t1s raw net.tcp_keepalive_giveups 30 measured=2026-12-14 expires=2027-03-14 # max 20/run x1.5
+t1s raw net.tcp_out_of_order_parked 2 measured=2026-12-14 expires=2027-03-14 # max 1/run x1.5
+t1s raw net.tcp_resets_sent 45 measured=2026-12-14 expires=2027-03-14 # max 30/run x1.5
+t1s raw net.tcp_retransmit_timeouts 282 measured=2026-12-20 expires=2027-03-20 # max 188/run x1.5 (round-eight devcheck, 2026-12-20, one run)
+t1s raw net.tcp_retransmits_still_parked 9 measured=2026-12-20 expires=2027-03-20 # max 6/run x1.5 (round-eight devcheck, 2026-12-20, one run)
+t1s raw net.tcp_segments_refused 72 measured=2026-12-23 expires=2027-03-23 # keepalive-reclaim: 36 connections whose peers vanished give up in one pass, at most two segments each for a full staging ring; nobody misses them. 45 at most in 10 runs since 2026-12-14 (187362 in one of 2026-12-02: that code is gone, and a bound from it judges nothing)
+t1s raw net.tcp_syn_ack_dropped 114 measured=2026-12-14 expires=2027-03-14 # max 76/run x1.5
+t1s raw net.udp_dropped_no_room 17 measured=2026-12-14 expires=2027-03-14 # max 11/run x1.5
+t1s raw net.udp_dropped_no_socket 410 measured=2026-12-23 expires=2027-03-23 # the same 400 datagrams, all counted where all arrive, 397 on 2026-12-23, and other hosts' broadcasts, 5 a run at most (114 runs) x1.5
+t1s raw net.udp_send_refused 6 measured=2026-12-14 expires=2027-03-14 # max 4/run x1.5
+t1s robustness drv.stage_drops 60 measured=2026-12-23 expires=2027-03-23 # max 40/run x1.5: the refused segments (tcp_segments_refused), and 5 to 12 datagrams a pass
+t1s robustness net.fragments_dropped 60 measured=2026-12-14 expires=2027-03-14 # max 40/run x1.5
+t1s robustness net.frames_dropped_not_for_us 6 measured=2026-12-14 expires=2027-03-14 # max 4/run x1.5
+t1s robustness net.icmp_errors_ignored 18 measured=2026-12-14 expires=2027-03-14 # max 12/run x1.5
+t1s robustness net.reassembly_timeouts 15 measured=2026-12-14 expires=2027-03-14 # max 10/run x1.5
+t1s robustness net.tcp_cwnd_restarts 3 measured=2026-12-14 expires=2027-03-14 # max 2/run x1.5
+t1s robustness net.tcp_dropped_no_connection 194 measured=2026-12-14 expires=2027-03-14 # max 129/run x1.5
+t1s robustness net.tcp_resets_sent 158 measured=2026-12-14 expires=2027-03-14 # max 105/run x1.5
+t1s robustness net.tcp_retransmit_timeouts 2*half_open+2 measured=2026-12-20 expires=2027-03-20 # the half-open case as in the entry for every board, and 2 a run for the other cases (max 1/run x1.5)
+t1s robustness net.tcp_rx_no_chunk 12 measured=2026-12-20 expires=2027-03-20 # max 8/run x1.5 (round-eight devcheck, 2026-12-20, one run)
+t1s robustness net.tcp_segments_refused 6+net.tcp_send_backpressure measured=2026-12-23 expires=2027-03-23 # max 4/run x1.5 in 73 runs, beyond the new data the full staging ring sent back, which goes out in a later pass (tcp_send_backpressure counts it): what is left is a refused repair or FIN
+t1s robustness net.udp_dropped_no_room 57 measured=2026-12-23 expires=2027-03-23 # max 32/run x1.5 in 180 runs + 9: udp-burst sends 25 datagrams at once, all read in one pass, into a queue of 16
+t1s robustness net.udp_dropped_no_socket 3 measured=2026-12-14 expires=2027-03-14 # max 2/run x1.5
+t1s robustness net.udp_send_refused 20 measured=2026-12-14 expires=2027-03-14 # max 13/run x1.5
+t1s scenarios drv.stage_drops 144 measured=2026-12-14 expires=2027-03-14 # max 96/run x1.5
+t1s scenarios net.frames_dropped_not_for_us 14 measured=2026-12-14 expires=2027-03-14 # max 9/run x1.5
+t1s scenarios net.tcp_challenge_acks 86 measured=2026-12-14 expires=2027-03-14 # max 57/run x1.5
+t1s scenarios net.tcp_cwnd_restarts 53 measured=2026-12-14 expires=2027-03-14 # max 35/run x1.5
+t1s scenarios net.tcp_dropped_no_connection 54 measured=2026-12-20 expires=2027-03-20 # max 36/run x1.5 (round-eight devcheck, 2026-12-20, one run)
+t1s scenarios net.tcp_dup_acks 29 measured=2026-12-14 expires=2027-03-14 # max 19/run x1.5
+t1s scenarios net.tcp_fast_retransmits 2 measured=2026-12-14 expires=2027-03-14 # max 1/run x1.5
+t1s scenarios net.tcp_loss_probe_repairs 4 measured=2026-12-23 expires=2027-03-23 # +1 in 8 of 40 lossy-link runs, never more: at 0.2 a run more than 4 come once in 440000: lossy-link drops packets on purpose; a probe whose segment or acknowledgement was dropped is a repair, RFC 8985 section 7.4.2
+t1s scenarios net.tcp_out_of_order_dropped 66 measured=2026-12-14 expires=2027-03-14 # max 44/run x1.5
+t1s scenarios net.tcp_out_of_order_parked 2520 measured=2026-12-14 expires=2027-03-14 # max 1680/run x1.5
+t1s scenarios net.tcp_paws_dropped 84 measured=2026-12-14 expires=2027-03-14 # max 56/run x1.5
+t1s scenarios net.tcp_retransmit_timeouts 15 measured=2026-12-14 expires=2027-03-14 # max 10/run x1.5
+t1s scenarios net.tcp_rx_duplicate_segments 98 measured=2026-12-14 expires=2027-03-14 # max 65/run x1.5
+t1s scenarios net.tcp_rx_fin_out_of_order 2 measured=2026-12-14 expires=2027-03-14 # max 1/run x1.5
+t1s scenarios net.tcp_rx_no_chunk 29 measured=2026-12-14 expires=2027-03-14 # max 19/run x1.5
+t1s scenarios net.tcp_rx_short_accept 53 measured=2026-12-14 expires=2027-03-14 # max 35/run x1.5
+t1s scenarios net.tcp_sack_retransmits 2 measured=2026-12-14 expires=2027-03-14 # max 1/run x1.5
+t1s scenarios net.tcp_segments_refused 144 measured=2026-12-14 expires=2027-03-14 # max 96/run x1.5
+t1s scenarios net.tcp_timeout_repairs 11 measured=2026-12-19 expires=2027-03-19 # max 7/run x1.5 (devcheck 2026-12-19, wave E2; 12-14 soak: 4)
+t1s scenarios net.udp_dropped_no_room 3 measured=2026-12-14 expires=2027-03-14 # max 2/run x1.5
+t1s scenarios net.udp_dropped_no_socket 9 measured=2026-12-14 expires=2027-03-14 # max 6/run x1.5
+t1s scenarios net.udp_send_refused 2 measured=2026-12-19 expires=2027-03-19 # max 1/run x1.5 (devcheck 2026-12-19 13:2x beside stage_drops 85: a datagram l3 did not take, staging ring or parking full)
+t1s services net.frames_dropped_not_for_us 5 measured=2026-12-14 expires=2027-03-14 # max 3/run x1.5
+t1s slaac net.frames_dropped_not_for_us 14 measured=2026-12-14 expires=2027-03-14 # max 9/run x1.5
+t1s slaac net.udp_dropped_no_room 2 measured=2026-12-14 expires=2027-03-14 # max 1/run x1.5
+t1s slaac net.udp_dropped_no_socket 5 measured=2026-12-14 expires=2027-03-14 # max 3/run x1.5
+t1s speed-download net.frames_dropped_not_for_us 3 measured=2026-12-14 expires=2027-03-14 # max 2/run x1.5
+t1s speed-download net.tcp_dropped_no_connection 8 measured=2026-12-14 expires=2027-03-14 # max 5/run x1.5
+t1s speed-download net.udp_dropped_no_socket 2 measured=2026-12-14 expires=2027-03-14 # max 1/run x1.5
+t1s speed-echo drv.stage_drops 8 measured=2026-12-14 expires=2027-03-14 # max 5/run x1.5
+t1s speed-echo net.frames_dropped_not_for_us 2 measured=2026-12-14 expires=2027-03-14 # max 1/run x1.5
+t1s speed-echo net.tcp_out_of_order_dropped 5 measured=2026-12-14 expires=2027-03-14 # max 3/run x1.5
+t1s speed-echo net.tcp_out_of_order_parked 278 measured=2026-12-14 expires=2027-03-14 # max 185/run x1.5
+t1s speed-echo net.tcp_segments_refused 8 measured=2026-12-14 expires=2027-03-14 # max 5/run x1.5
+t1s speed-echo net.udp_dropped_no_room 2 measured=2026-12-14 expires=2027-03-14 # max 1/run x1.5
+t1s speed-echo net.udp_dropped_no_socket 2 measured=2026-12-14 expires=2027-03-14 # max 1/run x1.5
+t1s speed-upload drv.stage_drops 11 measured=2026-12-14 expires=2027-03-14 # max 7/run x1.5
+t1s speed-upload net.frames_dropped_not_for_us 6 measured=2026-12-14 expires=2027-03-14 # max 4/run x1.5
+t1s speed-upload net.icmp_errors_ignored 2 measured=2026-12-14 expires=2027-03-14 # max 1/run x1.5
+t1s speed-upload net.tcp_out_of_order_dropped 14 measured=2026-12-14 expires=2027-03-14 # max 9/run x1.5
+t1s speed-upload net.tcp_out_of_order_parked 1956 measured=2026-12-14 expires=2027-03-14 # max 1304/run x1.5
+t1s speed-upload net.tcp_rx_duplicate_segments 2 measured=2026-12-14 expires=2027-03-14 # max 1/run x1.5
+t1s speed-upload net.tcp_rx_fin_out_of_order 3 measured=2026-12-14 expires=2027-03-14 # max 2/run x1.5
+t1s speed-upload net.udp_dropped_no_room 2 measured=2026-12-14 expires=2027-03-14 # max 1/run x1.5
+t1s speed-upload net.udp_dropped_no_socket 2 measured=2026-12-14 expires=2027-03-14 # max 1/run x1.5
+t1s speed-upload net.udp_send_refused 11 measured=2026-12-14 expires=2027-03-14 # max 7/run x1.5
+t1s t1s drv.stage_drops 6 measured=2026-12-20 expires=2027-03-20 # max 4/run x1.5 (round-eight devcheck, 2026-12-20, one run)
+t1s t1s net.neighbor_parked_dropped 92 measured=2026-12-19 expires=2027-03-19 # max 61/run x1.5 (one devcheck run, wave E2: frames for a silent neighbour on the segment)
+t1s t1s net.tcp_dup_acks 2 measured=2026-12-19 expires=2027-03-19 # max 1/run x1.5 (one devcheck run, wave E2)
+t1s t1s net.tcp_fast_retransmits 2 measured=2026-12-19 expires=2027-03-19 # max 1/run x1.5 (one devcheck run, wave E2)
+t1s t1s net.tcp_sack_retransmits 2 measured=2026-12-19 expires=2027-03-19 # max 1/run x1.5 (one devcheck run, wave E2)
+t1s t1s net.udp_send_refused 6 measured=2026-12-20 expires=2027-03-20 # max 4/run x1.5 (round-eight devcheck, 2026-12-20, one run)
+t1s test drv.stage_drops 1664 measured=2026-12-14 expires=2027-03-14 # max 1109/run x1.5
+t1s test net.frames_dropped_not_for_us 8 measured=2026-12-14 expires=2027-03-14 # max 5/run x1.5
+t1s test net.icmp_errors_ignored 21 measured=2026-12-14 expires=2027-03-14 # max 14/run x1.5
+t1s test net.icmp_errors_sent 3 measured=2026-12-14 expires=2027-03-14 # max 2/run x1.5
+t1s test net.tcp_challenge_acks 10 measured=2026-12-25 expires=2027-03-25 # the host closes a download with a FIN and then sends resets numbered at it: one read between that FIN and its acknowledgement is challenged, at most one a connection. ten downloads are closed in a run
+t1s test net.tcp_challenge_acks_skipped 23 measured=2026-12-25 expires=2027-03-25 # the further resets of those downloads (tcp_challenge_acks), too soon behind its challenge. at most 15 resets behind the first of each connection on the wire in one run x1.5
+t1s test net.tcp_dropped_no_connection 63 measured=2026-12-14 expires=2027-03-14 # max 42/run x1.5
+t1s test net.tcp_dup_acks 2 measured=2026-12-14 expires=2027-03-14 # max 1/run x1.5
+t1s test net.tcp_out_of_order_dropped 27 measured=2026-12-14 expires=2027-03-14 # max 18/run x1.5
+t1s test net.tcp_out_of_order_parked 1629 measured=2026-12-14 expires=2027-03-14 # max 1086/run x1.5
+t1s test net.tcp_resets_sent 3 measured=2026-12-14 expires=2027-03-14 # max 2/run x1.5
+t1s test net.tcp_retransmit_timeouts 2 measured=2026-12-14 expires=2027-03-14 # max 1/run x1.5
+t1s test net.tcp_rx_duplicate_segments 5 measured=2026-12-20 expires=2027-03-20 # max 3/run x1.5 (round-eight devcheck, 2026-12-20, one run)
+t1s test net.tcp_rx_fin_out_of_order 5 measured=2026-12-14 expires=2027-03-14 # max 3/run x1.5
+t1s test net.tcp_segments_refused 5+net.tcp_send_backpressure measured=2026-12-23 expires=2027-03-23 # beyond the new data the full staging ring sent back, which goes out in a later pass (tcp_send_backpressure counts it): what is left is a refused repair or FIN. at most 3 in 32 runs (9 refused)
+t1s test net.tcp_syn_ack_dropped 2 measured=2026-12-14 expires=2027-03-14 # max 1/run x1.5
+t1s test net.udp_dropped_no_room 2 measured=2026-12-14 expires=2027-03-14 # max 1/run x1.5
+t1s test net.udp_dropped_no_socket 9 measured=2026-12-14 expires=2027-03-14 # max 6/run x1.5
+t1s test net.udp_send_refused 1653 measured=2026-12-14 expires=2027-03-14 # max 1102/run x1.5
+wifi ipv6 net.icmpv6_errors_sent 2 measured=2026-12-02 expires=2027-03-02 # max 1/run x1.5
+wifi ipv6 net.tcp_dropped_no_connection 2 measured=2026-12-02 expires=2027-03-02 # max 1/run x1.5
+wifi ipv6 net.tcp_resets_sent 2 measured=2026-12-02 expires=2027-03-02 # max 1/run x1.5
+wifi ipv6 net.tcp_rx_duplicate_segments 3 measured=2026-12-02 expires=2027-03-02 # max 2/run x1.5
+wifi ipv6 net.udp_dropped_no_room 2 measured=2026-12-02 expires=2027-03-02 # max 1/run x1.5
+wifi mixed drv.tx_drops 66 measured=2026-12-22 expires=2027-03-22 # max 44/run x1.5 (three runs, txStagingReserve 4)
+wifi mixed net.tcp_duplicate_syns 3 measured=2026-12-02 expires=2027-03-02 # max 2/run x1.5
+wifi mixed net.tcp_retransmit_timeouts 9 measured=2026-12-02 expires=2027-03-02 # max 6/run x1.5
+wifi mixed net.tcp_rx_duplicate_segments 8 measured=2026-12-02 expires=2027-03-02 # max 5/run x1.5
+wifi mixed net.tcp_segments_refused 65 measured=2026-12-22 expires=2027-03-22 # max 43/run x1.5 (three runs, txStagingReserve 4)
+wifi mixed net.tcp_syn_ack_dropped 5 measured=2026-12-02 expires=2027-03-02 # max 3/run x1.5
+wifi mixed net.udp_dropped_no_room 18 measured=2026-12-23 expires=2027-03-23 # max 12/run x1.5, 17 runs since 2026-11-27, 4 on average: the queue of another socket than the counted stream's, which lost 0 of 29307 in the run of 12
+wifi mixed net.udp_send_refused 2 measured=2026-12-02 expires=2027-03-02 # max 1/run x1.5
+wifi raw drv.tx_drops 239 measured=2026-12-22 expires=2027-03-22 # max 159/run x1.5 (three runs, txStagingReserve 4)
+wifi raw net.frames_dropped_checksum 80 measured=2026-12-02 expires=2027-03-02 # max 53/run x1.5
+wifi raw net.frames_dropped_malformed 68 measured=2026-12-02 expires=2027-03-02 # max 45/run x1.5
+wifi raw net.icmp_errors_ignored 9 measured=2026-12-02 expires=2027-03-02 # max 6/run x1.5
+wifi raw net.icmp_errors_rate_limited 400 measured=2026-12-23 expires=2027-03-23 # the suite sends 400 datagrams to a closed port, each is answered or counted here: no more than 400 can be. 379 where all arrive (the first 21 answered)
+wifi raw net.icmp_errors_sent 30 measured=2026-12-02 expires=2027-03-02 # max 20/run x1.5
+wifi raw net.neighbor_parked_dropped 286056 measured=2026-12-02 expires=2027-03-02 # max 190704/run x1.5
+wifi raw net.neighbor_resolution_failed 17 measured=2026-12-02 expires=2027-03-02 # max 11/run x1.5
+wifi raw net.neighbor_unreachable 8 measured=2026-12-02 expires=2027-03-02 # max 5/run x1.5
+wifi raw net.tcp_bad_flags_dropped 5 measured=2026-12-02 expires=2027-03-02 # max 3/run x1.5
+wifi raw net.tcp_connections_refused 50 measured=2026-12-02 expires=2027-03-02 # max 33/run x1.5
+wifi raw net.tcp_dropped_no_connection 104 measured=2026-12-02 expires=2027-03-02 # max 69/run x1.5
+wifi raw net.tcp_dup_acks 5 measured=2026-12-02 expires=2027-03-02 # max 3/run x1.5
+wifi raw net.tcp_fast_retransmits 2 measured=2026-12-02 expires=2027-03-02 # max 1/run x1.5
+wifi raw net.tcp_half_open_timeouts 2 measured=2026-12-02 expires=2027-03-02 # max 1/run x1.5
+wifi raw net.tcp_keepalive_giveups 24 measured=2026-12-02 expires=2027-03-02 # max 16/run x1.5
+wifi raw net.tcp_out_of_order_parked 2 measured=2026-12-02 expires=2027-03-02 # max 1/run x1.5
+wifi raw net.tcp_resets_sent 39 measured=2026-12-02 expires=2027-03-02 # max 26/run x1.5
+wifi raw net.tcp_retransmit_timeouts 222 measured=2026-12-20 expires=2027-03-20 # max 148/run x1.5 (round-eight devcheck, 2026-12-20, one run)
+wifi raw net.tcp_retransmits_still_parked 12 measured=2026-12-20 expires=2027-03-20 # max 8/run x1.5 (round-eight devcheck, 2026-12-20, one run)
+wifi raw net.tcp_syn_ack_dropped 365 measured=2026-12-02 expires=2027-03-02 # max 243/run x1.5
+wifi raw net.udp_dropped_no_room 2 measured=2026-12-02 expires=2027-03-02 # max 1/run x1.5
+wifi raw net.udp_dropped_no_socket 540 measured=2026-12-23 expires=2027-03-23 # the same 400 datagrams, all counted where all arrive, and the broadcasts of the home network, 91 a run at most (17 runs) x1.5
+wifi raw net.udp_send_refused 2 measured=2026-12-02 expires=2027-03-02 # max 1/run x1.5
+wifi robustness drv.tx_drops 153 measured=2026-12-22 expires=2027-03-22 # max 102/run x1.5 (three runs, txStagingReserve 4)
+wifi robustness net.fragments_dropped 75 measured=2026-12-02 expires=2027-03-02 # max 50/run x1.5
+wifi robustness net.icmp_errors_ignored 18 measured=2026-12-02 expires=2027-03-02 # max 12/run x1.5
+wifi robustness net.packet_pool_exhausted 90 measured=2026-12-02 expires=2027-03-02 # max 60/run x1.5
+wifi robustness net.reassembly_timeouts 14 measured=2026-12-02 expires=2027-03-02 # max 9/run x1.5
+wifi robustness net.tcp_cwnd_restarts 3 measured=2026-12-02 expires=2027-03-02 # max 2/run x1.5
+wifi robustness net.tcp_dropped_no_connection 212 measured=2026-12-02 expires=2027-03-02 # max 141/run x1.5
+wifi robustness net.tcp_resets_sent 182 measured=2026-12-02 expires=2027-03-02 # max 121/run x1.5
+wifi robustness net.udp_send_refused 11 measured=2026-12-23 expires=2027-03-23 # max 7/run x1.5, three release_log runs and three sanitize
+wifi scenarios net.tcp_challenge_acks 92 measured=2026-12-02 expires=2027-03-02 # max 61/run x1.5
+wifi scenarios net.tcp_connections_refused 3 measured=2026-12-02 expires=2027-03-02 # max 2/run x1.5
+wifi scenarios net.tcp_cwnd_restarts 6 measured=2026-12-02 expires=2027-03-02 # max 4/run x1.5
+wifi scenarios net.tcp_dropped_no_connection 150 measured=2026-12-26 expires=2027-03-26 # max 100/run x1.5: resets of the PC for board segments still on their way when it closed: talker-starvation 44 to 50 (15 uploads reset, at most 5 each), abrupt-reset 23 to 24 (12 connections, 2 each), client-while-busy 3 to 12 and mixed-load 6 to 9 (a download closed under way), arena-starvation 1 to 2
+wifi scenarios net.tcp_dup_acks 53 measured=2026-12-02 expires=2027-03-02 # max 35/run x1.5
+wifi scenarios net.tcp_fast_retransmits 5 measured=2026-12-02 expires=2027-03-02 # max 3/run x1.5
+wifi scenarios net.tcp_out_of_order_dropped 281 measured=2026-12-23 expires=2027-03-23 # the same: 55 a run, deviation 30, 112 at most in 22 runs (126 with the rest of the suite)
+wifi scenarios net.tcp_out_of_order_evicted 42 measured=2026-12-02 expires=2027-03-02 # max 28/run x1.5
+wifi scenarios net.tcp_out_of_order_parked 667 measured=2026-12-23 expires=2027-03-23 # the same: 417 a run, deviation 51, 490 at most in 22 runs
+wifi scenarios net.tcp_paws_dropped 192 measured=2026-12-23 expires=2027-03-23 # lossy-link loses and reorders at random: 90 a run, deviation 19, 133 at most in 22 runs; a healthy run passes the bound once in 100000 (negative binomial with this mean and deviation; x1.5 of the largest of a few runs is passed every few soaks). A suite that loses nothing on purpose has the counter at 0 or next to it
+wifi scenarios net.tcp_rack_retransmits_lost 3 measured=2026-12-02 expires=2027-03-02 # max 2/run x1.5
+wifi scenarios net.tcp_resets_sent 2 measured=2026-12-02 expires=2027-03-02 # max 1/run x1.5
+wifi scenarios net.tcp_retransmit_timeouts 5 measured=2026-12-02 expires=2027-03-02 # max 3/run x1.5
+wifi scenarios net.tcp_rx_duplicate_segments 231 measured=2026-12-23 expires=2027-03-23 # the same: 122 a run, deviation 21, 157 at most in 22 runs
+wifi scenarios net.tcp_rx_fin_out_of_order 2 measured=2026-12-02 expires=2027-03-02 # max 1/run x1.5
+wifi scenarios net.tcp_rx_no_chunk 38 measured=2026-12-02 expires=2027-03-02 # max 25/run x1.5
+wifi scenarios net.tcp_rx_short_accept 6 measured=2026-12-02 expires=2027-03-02 # max 4/run x1.5
+wifi scenarios net.tcp_sack_retransmits 8 measured=2026-12-02 expires=2027-03-02 # max 5/run x1.5
+wifi scenarios net.tcp_timeout_repairs 9 measured=2026-12-02 expires=2027-03-02 # max 6/run x1.5
+wifi scenarios net.udp_dropped_no_room 12 measured=2026-12-21 expires=2027-03-21 # max 8/run over four tree runs (rounds nine and ten, 2026-12-21) x1.5
+wifi scenarios net.udp_send_refused 6 measured=2026-12-20 expires=2027-03-20 # max 4/run x1.5 (round-eight devcheck, 2026-12-20, two runs: 327 and 341 tx drops vs 12 at the 12-02 soak - to judge)
+wifi speed-download net.tcp_dropped_no_connection 26 measured=2026-12-02 expires=2027-03-02 # max 17/run x1.5
+wifi speed-download net.tcp_dup_acks 2 measured=2026-12-02 expires=2027-03-02 # max 1/run x1.5
+wifi speed-echo net.udp_dropped_no_room 6 measured=2026-12-02 expires=2027-03-02 # max 4/run x1.5
+wifi speed-upload net.tcp_rx_duplicate_segments 3 measured=2026-12-02 expires=2027-03-02 # max 2/run x1.5
+wifi speed-upload net.udp_dropped_no_room 2 measured=2026-12-02 expires=2027-03-02 # max 1/run x1.5
+wifi test drv.tx_drops 20735 measured=2026-12-22 expires=2027-03-22 # max 13823/run x1.5 (the UDP echo flood; three runs, txStagingReserve 4)
+wifi test net.icmp_errors_ignored 21 measured=2026-12-02 expires=2027-03-02 # max 14/run x1.5
+wifi test net.icmp_errors_sent 3 measured=2026-12-02 expires=2027-03-02 # max 2/run x1.5
+wifi test net.packet_pool_exhausted 2 measured=2026-12-23 expires=2027-03-23 # max 1/run x1.5, in one of eight batteries: the reply to one ping of 2000 octets found neither of the two large packets free; on the idle board 1 and 2 of 2000 such pings on two images
+wifi test net.tcp_challenge_acks 3 measured=2026-12-20 expires=2027-03-20 # max 2/run x1.5 (round-eight devcheck, 2026-12-20, one run)
+wifi test net.tcp_challenge_acks_skipped 36 measured=2026-12-20 expires=2027-03-20 # max 24/run x1.5 (round-eight devcheck, 2026-12-20, one run)
+wifi test net.tcp_cwnd_restarts 2 measured=2026-12-02 expires=2027-03-02 # max 1/run x1.5
+wifi test net.tcp_dropped_no_connection 135 measured=2026-12-02 expires=2027-03-02 # max 90/run x1.5
+wifi test net.tcp_dup_acks 71 measured=2026-12-23 expires=2027-03-23 # max 47/run x1.5, six release_log runs of two images (18-47)
+wifi test net.tcp_duplicate_syns 2 measured=2026-12-02 expires=2027-03-02 # max 1/run x1.5
+wifi test net.tcp_fast_retransmits 2 measured=2026-12-23 expires=2027-03-23 # max 1/run x1.5, in one of three release_log runs
+wifi test net.tcp_loss_probe_repairs 9 measured=2026-12-23 expires=2027-03-23 # max 6/run x1.5, three release_log runs (3, 3, 6), 0 in four sanitize
+wifi test net.tcp_resets_sent 3 measured=2026-12-02 expires=2027-03-02 # max 2/run x1.5
+wifi test net.tcp_retransmit_timeouts 3 measured=2026-12-02 expires=2027-03-02 # max 2/run x1.5
+wifi test net.tcp_rx_duplicate_segments 27 measured=2026-12-23 expires=2027-03-23 # max 18/run x1.5, six release_log runs of two images
+wifi test net.tcp_sack_retransmits 2 measured=2026-12-23 expires=2027-03-23 # max 1/run x1.5, in the same run
+wifi test net.tcp_segments_refused 3 measured=2026-12-22 expires=2027-03-22 # max 2/run x1.5 (2 in every run; three runs, txStagingReserve 4)
+wifi test net.tcp_syn_ack_dropped 3 measured=2026-12-02 expires=2027-03-02 # max 2/run x1.5
+wifi test net.udp_dropped_no_room 18282 measured=2026-12-23 expires=2027-03-23 # max 12188/run x1.5, four sanitize runs (11906-12188) and three release_log (5980-6315): the UDP echo flood; an echo without room in the send ring waits in the queue of 16, what that does not hold is dropped on arrival
+wifi test net.udp_send_refused 67050 measured=2026-12-26 expires=2027-03-26 # max 44700/run x1.5, three release_log runs (41029, 44700, 41372): the UDP source, one refusal a pass with the ring full; falls as the radio's rate rises, no datagram is lost by it
+wired dhcp net.dhcp_server_pool_exhausted 2 measured=2026-12-21 expires=2027-03-21 # max 1/run x1.5 (W5500 devcheck after round nine, 2026-12-21)
+wired dhcp net.icmp_errors_ignored 17 measured=2026-12-21 expires=2027-03-21 # max 11/run x1.5 (W5500 devcheck after round nine, 2026-12-21)
+wired ipv6 net.icmpv6_errors_sent 2 measured=2026-11-24 expires=2027-02-22 # max 1/run x1.5
+wired ipv6 net.reassembly_timeouts 2 measured=2026-12-21 expires=2027-03-21 # max 1/run x1.5 (W5500 devcheck after round nine, 2026-12-21)
+wired ipv6 net.tcp_dropped_no_connection 2 measured=2026-12-21 expires=2027-03-21 # max 1/run x1.5 (W5500 devcheck after round nine, 2026-12-21)
+wired ipv6 net.tcp_resets_sent 2 measured=2026-11-24 expires=2027-02-22 # max 1/run x1.5
+wired ipv6 net.udp_dropped_no_socket 2 measured=2026-11-24 expires=2027-02-22 # max 1/run x1.5
+wired mixed net.tcp_challenge_acks 2 measured=2026-11-24 expires=2027-02-22 # max 1/run x1.5
+wired mixed net.tcp_out_of_order_dropped 2492 measured=2026-11-24 expires=2027-02-22 # max 1661/run x1.5
+wired mixed net.tcp_out_of_order_parked 31238 measured=2026-11-24 expires=2027-02-22 # max 20825/run x1.5
+wired mixed net.tcp_retransmit_timeouts 17 measured=2026-11-24 expires=2027-02-22 # max 11/run x1.5
+wired raw drv.stage_drops 143 measured=2026-12-24 expires=2027-03-24 # igmp-query-flood, whose burst draws more reports than the ring has places, and keepalive-reclaim's segments (tcp_segments_refused); a refused IGMP report owes the report of every group behind it, the IPv6 ones (MLD) too, one try a pass (kvasir_devices NetStack::sayPresence), and each refused try is counted: igmp-query-flood alone 53 to 83 (before 48), every IPv4 group still reported behind the last query. Two runs 95 and 72, 51 before, max 95 x1.5. Step 17, whose receive turn comes on time, lowers it again: measure anew then
+wired raw net.fragments_dropped 10 measured=2026-12-23 expires=2027-03-23 # frag-overlap: 10 datagrams, exact, by the packets the test sends
+wired raw net.frames_dropped_checksum 129 measured=2026-12-23 expires=2027-03-23 # max 94/run in 2 runs; 1.5 x the 69 of before ip-checksum's packets arrived with a wrong checksum + its 25
+wired raw net.frames_dropped_malformed 128 measured=2026-11-24 expires=2027-02-22 # max 85/run x1.5
+wired raw net.icmp_errors_ignored 9 measured=2026-12-21 expires=2027-03-21 # max 6/run x1.5 (W5500 devcheck after round nine, 2026-12-21)
+wired raw net.icmp_errors_rate_limited 400 measured=2026-12-23 expires=2027-03-23 # the suite sends 400 datagrams to a closed port, each is answered or counted here: no more than 400 can be. 379 where all arrive (the first 21 answered)
+wired raw net.icmp_errors_sent 32 measured=2026-11-24 expires=2027-02-22 # max 21/run x1.5
+wired raw net.neighbor_parked_dropped 171 measured=2026-12-21 expires=2027-03-21 # max 114/run x1.5 (W5500 devcheck after round nine, 2026-12-21)
+wired raw net.neighbor_resolution_failed 35 measured=2026-11-24 expires=2027-02-22 # max 23/run x1.5
+wired raw net.neighbor_unreachable 11 measured=2026-12-21 expires=2027-03-21 # max 7/run x1.5 (W5500 devcheck after round nine, 2026-12-21)
+wired raw net.reassembly_evictions 11 measured=2026-12-23 expires=2027-03-23 # frag-abandon: 15 first fragments into 4 places, exact, by the packets the test sends
+wired raw net.reassembly_timeouts 4 measured=2026-12-23 expires=2027-03-23 # what a raw suite before left unfinished, counted when its place is taken again: at most the 4 places of a family
+wired raw net.tcp_bad_flags_dropped 5 measured=2026-12-21 expires=2027-03-21 # max 3/run x1.5 (W5500 devcheck after round nine, 2026-12-21)
+wired raw net.tcp_connections_refused 44 measured=2026-11-24 expires=2027-02-22 # max 29/run x1.5
+wired raw net.tcp_dropped_no_connection 47 measured=2026-12-21 expires=2027-03-21 # max 31/run x1.5 (W5500 devcheck after round nine, 2026-12-21)
+wired raw net.tcp_dup_acks 5 measured=2026-11-24 expires=2027-02-22 # max 3/run x1.5
+wired raw net.tcp_fast_retransmits 2 measured=2026-11-24 expires=2027-02-22 # max 1/run x1.5
+wired raw net.tcp_keepalive_giveups 30 measured=2026-11-24 expires=2027-02-22 # max 20/run x1.5
+wired raw net.tcp_out_of_order_dropped 5 measured=2026-11-24 expires=2027-02-22 # max 3/run x1.5
+wired raw net.tcp_out_of_order_parked 39 measured=2026-11-24 expires=2027-02-22 # max 26/run x1.5
+wired raw net.tcp_resets_sent 45 measured=2026-11-24 expires=2027-02-22 # max 30/run x1.5
+wired raw net.tcp_retransmit_timeouts 266 measured=2026-12-21 expires=2027-03-21 # max 177/run x1.5 (W5500 devcheck after round nine, 2026-12-21)
+wired raw net.tcp_retransmits_still_parked 9 measured=2026-12-21 expires=2027-03-21 # max 6/run x1.5 (W5500 devcheck after round nine, 2026-12-21)
+wired raw net.tcp_syn_ack_dropped 44 measured=2026-11-24 expires=2027-02-22 # max 29/run x1.5
+wired raw net.udp_dropped_no_socket 400 measured=2026-12-23 expires=2027-03-23 # the same 400 datagrams, all counted where all arrive; no other host is on this cable (none in 96 runs)
+wired robustness net.fragments_dropped 75 measured=2026-11-24 expires=2027-02-22 # max 50/run x1.5
+wired robustness net.icmp_errors_ignored 12 measured=2026-12-23 expires=2027-03-23 # udp-garbage closes its socket with echoes still coming, and the PC answers with "port unreachable", at most 6 at once to one address (the burst Linux allows): two passes. 8 to 12 in six runs
+wired robustness net.reassembly_timeouts 14 measured=2026-12-23 expires=2027-03-23 # frag-oversize leaves 5 datagrams a pass unfinished, counted when their place is taken again, so up to 4 of the run before count here: 2 x 5 + 4. 8 to 10 in six runs
+wired robustness net.tcp_challenge_acks 2 measured=2026-11-24 expires=2027-02-22 # max 1/run x1.5
+wired robustness net.tcp_cwnd_restarts 3 measured=2026-11-24 expires=2027-02-22 # max 2/run x1.5
+wired robustness net.tcp_dropped_no_connection 124 measured=2026-12-23 expires=2027-03-23 # two passes of: 21 half-open connections beyond the 20 slots, 30 connects to a closed port, 11 segments behind the reset that closed a full window. 105 to 109 in six runs
+wired robustness net.tcp_resets_sent 161 measured=2026-11-24 expires=2027-02-22 # max 107/run x1.5
+wired robustness net.tcp_retransmit_timeouts 2*half_open+3 measured=2026-11-24 expires=2027-02-22 # the half-open case as in the entry for every board, and 3 a run for the other cases (max 2/run x1.5)
+wired robustness net.tcp_syn_ack_dropped 2 measured=2026-11-24 expires=2027-02-22 # max 1/run x1.5
+wired scenarios drv.stage_drops 15 measured=2026-12-21 expires=2027-03-21 # max 10/run x1.5 (W5500 devcheck after round nine, 2026-12-21)
+wired scenarios net.tcp_challenge_acks 78 measured=2026-11-24 expires=2027-02-22 # max 52/run x1.5
+wired scenarios net.tcp_cwnd_restarts 5 measured=2026-11-24 expires=2027-02-22 # max 3/run x1.5
+wired scenarios net.tcp_dropped_no_connection 67 measured=2026-12-23 expires=2027-03-23 # late segments of the PC for closed connections: the largest of each step on the W5500, added (11 + 5 + 10 + 32 + 9). Up from 28 (one run, 2026-12-21): talker-starvation closes ten uploads (+10), and abrupt-reset draws one more reset of the PC per connection since every second segment with timestamps is acknowledged (16 -> 27 in ten captured runs each)
+wired scenarios net.tcp_dup_acks 50 measured=2026-12-23 expires=2027-03-23 # slow-reader, whose first burst overruns the PC's shrunken buffer: 13 (7 repairs, 2 timeouts) in 21 of 27 runs, 11 or 12 in four, and 29 or 32 (10 or 12, 4) in two, one on the CH390 and one on the W5500 board; lossy-link adds 4, deviation 2, 9 at most
+wired scenarios net.tcp_fast_retransmits 3 measured=2026-11-24 expires=2027-02-22 # max 2/run x1.5
+wired scenarios net.tcp_loss_probe_repairs 4 measured=2026-12-23 expires=2027-03-23 # 0 so far, the bound of t1s: lossy-link drops packets on purpose; a probe whose segment or acknowledgement was dropped is a repair, RFC 8985 section 7.4.2
+wired scenarios net.tcp_out_of_order_dropped 20 measured=2026-11-24 expires=2027-02-22 # max 13/run x1.5
+wired scenarios net.tcp_out_of_order_parked 425 measured=2026-11-24 expires=2027-02-22 # max 283/run x1.5
+wired scenarios net.tcp_paws_dropped 140 measured=2026-12-23 expires=2027-03-23 # lossy-link loses and reorders at random: 43 a run, deviation 16, 78 at most in 27 runs of the two W5500 images; a healthy run passes the bound once in 100000 (negative binomial with this mean and deviation; x1.5 of the largest of a few runs is passed every few soaks). A suite that loses nothing on purpose has the counter at 0 or next to it
+wired scenarios net.tcp_retransmit_timeouts 9 measured=2026-11-24 expires=2027-02-22 # max 6/run x1.5
+wired scenarios net.tcp_rx_duplicate_segments 149 measured=2026-12-23 expires=2027-03-23 # the same: 45 a run, deviation 17, 76 at most in 27 runs
+wired scenarios net.tcp_rx_fin_out_of_order 2 measured=2026-12-23 expires=2027-03-23 # max 1/run x1.5: lossy-link drops packets on purpose, a FIN can pass the data before it
+wired scenarios net.tcp_rx_no_chunk 36 measured=2026-11-24 expires=2027-02-22 # max 24/run x1.5
+wired scenarios net.tcp_rx_short_accept 6 measured=2026-11-24 expires=2027-02-22 # max 4/run x1.5
+wired scenarios net.tcp_sack_retransmits 3 measured=2026-11-24 expires=2027-02-22 # max 2/run x1.5
+wired scenarios net.tcp_segments_refused 15 measured=2026-12-21 expires=2027-03-21 # max 10/run x1.5 (W5500 devcheck after round nine, 2026-12-21)
+wired scenarios net.tcp_syn_ack_dropped 3 measured=2026-11-24 expires=2027-02-22 # max 2/run x1.5
+wired scenarios net.tcp_timeout_repairs 18 measured=2026-12-23 expires=2027-03-23 # max 12/run x1.5: slow-reader, see tcp_dup_acks
+wired scenarios net.udp_dropped_no_socket 2 measured=2026-12-25 expires=2027-03-25 # max 1/run x1.5: a log printer started on the PC meanwhile asks every host on the link for debug probes
+wired slaac net.frames_dropped_not_for_us 12 measured=2026-12-21 expires=2027-03-21 # max 8/run x1.5 (W5500 devcheck after round nine, 2026-12-21)
+wired test drv.stage_drops 2886 measured=2026-11-24 expires=2027-02-22 # max 1924/run x1.5
+wired test net.icmp_errors_ignored 21 measured=2026-12-21 expires=2027-03-21 # max 14/run x1.5 (W5500 devcheck after round nine, 2026-12-21)
+wired test net.icmp_errors_sent 3 measured=2026-11-24 expires=2027-02-22 # max 2/run x1.5
+wired test net.tcp_challenge_acks 5 measured=2026-11-24 expires=2027-02-22 # max 3/run x1.5
+wired test net.tcp_dropped_no_connection 90 measured=2026-12-23 expires=2027-03-23 # 39 to 60 in four runs x1.5: late segments of the PC for connections that are closed
+wired test net.tcp_dup_acks 11 measured=2026-11-24 expires=2027-02-22 # max 7/run x1.5
+wired test net.tcp_fast_retransmits 3 measured=2026-11-24 expires=2027-02-22 # max 2/run x1.5
+wired test net.tcp_out_of_order_parked 8 measured=2026-11-24 expires=2027-02-22 # max 5/run x1.5
+wired test net.tcp_resets_sent 3 measured=2026-11-24 expires=2027-02-22 # max 2/run x1.5
+wired test net.tcp_sack_retransmits 6 measured=2026-11-24 expires=2027-02-22 # max 4/run x1.5
+wired test net.tcp_syn_ack_dropped 2 measured=2026-11-24 expires=2027-02-22 # max 1/run x1.5
+wired test net.udp_dropped_no_socket 3 measured=2026-11-24 expires=2027-02-22 # max 2/run x1.5
+wired test net.udp_send_refused 2882 measured=2026-12-21 expires=2027-03-21 # max 1921/run x1.5 (W5500 devcheck after round nine, 2026-12-21)
+wifi ap drv.chip_restarts 3 measured=2026-12-20 expires=2027-03-20 # max 2/run x1.5 (round-eight devcheck, 2026-12-20, one run)
+wifi ap net.neighbor_resolution_failed 5 measured=2026-12-20 expires=2027-03-20 # max 3/run x1.5 (round-eight devcheck, 2026-12-20, one run)
+wifi slaac net.frames_dropped_not_for_us 605 measured=2026-12-20 expires=2027-03-20 # max 403/run x1.5 (round-eight devcheck, 2026-12-20, one run)
+ch390 robustness net.tcp_rx_no_chunk 2 measured=2026-12-22 expires=2027-03-22 # one run (round eleven code, PIO + flow control): max 1/run x1.5
+wired raw net.tcp_segments_refused 40 measured=2026-12-23 expires=2027-03-23 # keepalive-reclaim: 20 connections whose peers vanished give up in one pass, at most two segments each for a full staging ring; nobody misses them. 6 or 40 in 13 runs of 2026-12-23
+t1s faults/send_ok_lost drv.stage_drops 2000 measured=2026-12-23 expires=2027-03-23 # 1641 to 1788 in ten runs, a full ring refusing while the chip withholds transmit for 5 s; deviation 45
+t1s faults/send_ok_lost net.tcp_segments_refused 2000 measured=2026-12-23 expires=2027-03-23 # the same refusals, as TCP counts them
+t1s faults net.tcp_out_of_order_evicted 5 measured=2026-12-02 expires=2027-03-02 # max 3/run x1.5 (8 of 29 runs)
+wifi faults drv.ioctl_failures 2 measured=2026-11-28 expires=2027-02-26 # max 1/run x1.5 (2 of 16 runs, at the restart)
+wifi faults net.neighbor_unreachable 2 measured=2026-12-02 expires=2027-03-02 # max 1/run x1.5 (1 of 16 runs)
+* * net.frames_dropped_not_for_us 129 measured=2026-12-23 expires=2027-03-23 # the PC's browser looking for casting devices on every cable: 4 multicasts (239.255.255.250:1900) every 120 s and at once after each change of the PC's network (another board's access point, addresses of slaac), IGMPv3 reports with them; a capture shows them at 179 of 187 steps, the other 8 are dhcp's and slaac's own (frames to an address the board just gave up). Max 86/run (t1s mixed of the trial soak, beside three other boards) x1.5
+dual robustness net.tcp_rx_no_chunk 6 measured=2026-12-22 expires=2027-03-22 # one devcheck run: max 4/run x1.5; the half-open case opens 40 connections at once, and the shared receive ring is gone before a segment sent to its advertised window arrives (the peer sends it again)
+* robustness net.tcp_rx_fin_out_of_order 2*half_open measured=2026-12-23 expires=2027-03-23 # the half-open case holds 40 connections; those beyond the board's slots wait in the backlog, their data dropped with the ACK that carried it, and on release each sends its FIN twice (Linux, 8 ms apart: a capture shows two on every one of 20) before that data, a timeout later. In two passes CH390 80 with a backlog of 20, 32 with one of 8. Next to none where one connection more than places and backlog waits two seconds: the PC's senders are in loss recovery by then and hold their FINs back
+* robustness net.tcp_connections_refused 8*half_open+2*beyond_backlog measured=2026-12-26 expires=2027-03-26 # the half-open case, a pass: a connection without a place waits in the backlog, and each segment of its peer that finds none counts one (Tcp.hpp promote). Seven in the 2.1 s the case holds them when it opens more than places and backlog take: the ACK, its 4 octets at 0, 0.2, 0.4, 0.8 and 1.6 s, the ACK of the SYN-ACK that goes again after 1 s; an eighth for timers that run late. One beyond the backlog gets in as an older one gives way, and sends two before the end. Counted a pass: 142 on 20 connections with a backlog of 20 (CH390, T1S), 130 on 16 with 16 (radio); 40 to 43 where all 40 just fit
+* robustness net.tcp_retransmit_timeouts 2*half_open measured=2026-12-26 expires=2027-03-26 # the same case, a pass: each waiting handshake sends its SYN-ACK again after 1 s and after 3 s, by when most have not got a place yet: one is taken with the peer's next segment. 38 and 39 a pass (CH390, T1S), 23 and 24 (radio); no data of the board is among them
+wifi * net.frames_dropped_ethertype 1.6/s measured=2026-12-23 expires=2027-03-23 # other hosts' frames of the home network, all the time: 1.06 a second in the middle, at most 1.17 in a minute or more and 13 in 10 s (18 soaks, 34 runs of most suites) x1.5
+wifi * net.frames_dropped_not_for_us 4.2/s measured=2026-12-23 expires=2027-03-23 # the same: 1.4-1.8 a second in the middle, at most 2.81 in a minute or more and 35 in 10 s x1.5; slaac moves 9-10 a second, for a reason nobody has looked at, and keeps its own entry
+wifi * net.udp_dropped_no_socket 1.0/s measured=2026-12-23 expires=2027-03-23 # the same: 0.5 a second in the middle, at most 0.70 in a minute or more and 8 in 10 s x1.5; raw's own entry has what it sends itself
+wifi robustness net.udp_dropped_no_room 86 measured=2026-12-23 expires=2027-03-23 # max 57/run x1.5, four sanitize runs (5-57) and three release_log (0-53): echoes that waited, see test
+wifi test net.tcp_syn_acks_repeated 2 measured=2026-12-23 expires=2027-03-23 # max 1/run x1.5: the UDP flood fills the transmit ring, a SYN-ACK does not get in ("could not be sent (link backpressure)" in the device log) and the PC repeats its SYN a second later
+wifi faults/send_ok_lost drv.tx_drops 8570 measured=2026-12-23 expires=2027-03-23 # max 5713/run x1.5 (4760-5713 in four runs), all in send_ok_lost: the chip gets no transmit credit for the 2 s until the driver restarts it (Cyw43Raw.hpp txStallTimeout), the ring is full, and the same ACK is offered again in every pass of the loop
+wifi faults/send_ok_lost net.tcp_segments_refused 8570 measured=2026-12-23 expires=2027-03-23 # the same frames, counted where TCP offers them: equal to drv.tx_drops in every run
+* services net.tcp_retransmit_timeouts 9 measured=2026-12-14 expires=2027-03-14 # max 6/run x1.5, from the second cycle of a soak on: the connections whose peers `raw` let vanish repeat their last segment once a minute, and this suite is the next that loads the board (device logs of the T1S and CH390 soaks, 15 of 15 runs, until its reboot)
+* services net.neighbor_parked_dropped 3 measured=2026-12-14 expires=2027-03-14 # max 2/run x1.5: the same segments, for neighbours that are gone
+* services net.neighbor_resolution_failed 6 measured=2026-12-14 expires=2027-03-14 # max 4/run x1.5: and the neighbours themselves
+ch390 services net.udp_dropped_no_socket 3 measured=2026-12-14 expires=2027-03-14 # max 2/run x1.5 (device log until the reboot, 10 runs)
+t1s services net.udp_dropped_no_socket 3 measured=2026-12-14 expires=2027-03-14 # max 2/run x1.5 (device log until the reboot, 10 runs)
+t1s services net.udp_dropped_no_room 2 measured=2026-12-14 expires=2027-03-14 # max 1/run x1.5 (device log until the reboot, 4 of 10 runs)
+t1s scenarios net.tcp_opened_short 2 measured=2026-12-23 expires=2027-03-23 # arena-starvation: four connections nobody reads hold the arena down to its last blocks of 1 KiB, and the download beside them opens with one, less than a segment. The model has 1, or 2 where the one that asks opens beside the download; the board had 0 in its one run
+wired test net.tcp_segments_refused 5+net.tcp_send_backpressure measured=2026-12-23 expires=2027-03-23 # beyond the new data the full staging ring sent back, which goes out in a later pass (tcp_send_backpressure counts it): what is left is a refused repair or FIN. 0 in both batteries (126 and 72 refused)
+dual test net.tcp_segments_refused 5+net.tcp_send_backpressure measured=2026-12-23 expires=2027-03-23 # beyond the new data the full staging ring sent back, which goes out in a later pass (tcp_send_backpressure counts it): what is left is a refused repair or FIN. 0 in both batteries (127 and 174 refused)
+wired test net.tcp_rx_duplicate_segments 3 measured=2026-12-23 expires=2027-03-23 # max 2/run x1.5, in two of four batteries: the PC sent a segment twice, nobody captured why (the other images have the same line)
+wired speed-upload net.tcp_rx_duplicate_segments 2 measured=2026-12-23 expires=2027-03-23 # max 1/run x1.5: the same
+t1s speed-echo net.tcp_rx_duplicate_segments 2 measured=2026-12-23 expires=2027-03-23 # max 1/run x1.5: the same
+wifi scenarios drv.tx_drops 11 measured=2026-12-23 expires=2027-03-23 # max 7/run x1.5 (7, 4 and 3): the transmit ring is full in mixed-load, a refused segment goes out in a later pass; both counters count the same
+wifi scenarios net.tcp_segments_refused 11 measured=2026-12-23 expires=2027-03-23 # max 7/run x1.5 (7, 4 and 3): the transmit ring is full in mixed-load, a refused segment goes out in a later pass; both counters count the same
+wifi scenarios net.tcp_syn_ack_dropped 2 measured=2026-12-23 expires=2027-03-23 # max 1/run x1.5, in one of six batteries: 17 connections open in half a second, the transmit ring is full and one SYN-ACK does not get in
+wifi scenarios net.tcp_duplicate_syns 2 measured=2026-12-23 expires=2027-03-23 # the same connection: the PC repeats its SYN a second later
+wifi scenarios net.tcp_loss_probe_repairs 4 measured=2026-12-23 expires=2027-03-23 # 0 so far, the bound of t1s: lossy-link drops packets on purpose; a probe whose segment or acknowledgement was dropped is a repair, RFC 8985 section 7.4.2
+wifi scenarios net.tcp_syn_acks_repeated 2 measured=2026-12-23 expires=2027-03-23 # the same connection: and is answered
+wifi ipv6 net.tcp_dup_acks 2 measured=2026-12-23 expires=2027-03-23 # max 1/run x1.5, in one battery
+wifi robustness net.tcp_dup_acks 2 measured=2026-12-23 expires=2027-03-23 # max 1/run x1.5, in one battery
+wifi robustness net.tcp_loss_probe_repairs 2 measured=2026-12-23 expires=2027-03-23 # max 1/run x1.5, in one of three release_log runs, 0 in four sanitize
+wifi robustness net.udp_dropped_pool_reserve 9 measured=2026-12-23 expires=2027-03-23 # max 6/run x1.5, 14 release_log runs (0-6), 0 in four sanitize: the same case, no socket holds more than the receiver
+wifi robustness net.udp_evicted 12 measured=2026-12-23 expires=2027-03-23 # max 8/run x1.5, 14 release_log runs (0-8), 0 in four sanitize: udp-garbage, 200 datagrams unpaced; echoes that wait for room hold the packet pool, the fullest socket gives its oldest at the reserve
+wired robustness net.tcp_segments_refused 5+net.tcp_send_backpressure measured=2026-12-23 expires=2027-03-23 # as in the suite test: new data the full staging ring sent back; 1 beside 1 in one battery of the W5500 image
+wired robustness drv.stage_drops 5+net.tcp_send_backpressure measured=2026-12-23 expires=2027-03-23 # the same frames, as the ring counts them
+dual robustness net.tcp_segments_refused 5+net.tcp_send_backpressure measured=2026-12-23 expires=2027-03-23 # as in the suite test: new data the full staging ring sent back; 1 beside 1 in one battery of the W5500 image
+dual robustness drv.stage_drops 5+net.tcp_send_backpressure measured=2026-12-23 expires=2027-03-23 # the same frames, as the ring counts them

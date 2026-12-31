@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "compiler-explorer": {
+      "command": "uv",
+      "args": [
+        "run",
+        "--python",
+        "3.12",
+        "--directory",
+        "${HOME}/repos/ce-mcp",
+        "ce-mcp"
+      ]
+    }
+  }
+}

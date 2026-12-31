@@ -1,0 +1,61 @@
+# Known failures and skips on the T1S board.
+#
+# One entry a line:  <fail|skip> <test>  expires=YYYY-MM-DD  # the REASON
+#
+# Every entry needs a REASON and a day it expires, at most 90 days after the
+# check (expect.sh: TOO FAR). An entry without them is a habit, not a
+# decision, and excuses nothing; after its day it excuses nothing either
+# (expect.sh: EXPIRED) - re-run the case, fix it, or decide again. When a
+# case here passes, expect.sh says so under RUNS NOW - delete the entry then,
+# and do not let this file become a place where failures go to be forgotten.
+# A baseline is a debt, not a pass.
+#
+# Regenerate the raw list from a CLEAN run:  ./scripts/expect.sh record <log>
+# Recording from a run where the device misbehaved bakes that in as expected.
+# Its "# TODO: why is this expected?" is no reason: replace it, or the entry
+# excuses nothing.
+
+# ---------------------------------------------------------------------------
+# Paid off on 2026-08-27, kept here as a record of what a baseline is FOR.
+#
+#   fail cmd_q_stall      The TC6 driver consumed only tx_drop/rx_drop, so this
+#   skip spi_wedge        kind armed, reported itself armed, and no driver code
+#   skip send_ok_lost     ever asked ("fired 0"). The other four skipped on
+#   skip rx_corrupt_len   W5500-only counter names. The driver now consumes
+#   skip rx_stall         cmd_q_stall, spi_wedge and send_ok_lost, each driving
+#   skip tx_drop          a different watchdog, and net_faults has a T1S case
+#                         list. That suite went 5/11 with 5 skips to 9/9.
+#
+#   rx_corrupt_len and rx_stall are NOT in the T1S list at all: they describe a
+#   W5500 receive batch that TC6 has no equivalent of. Absent on purpose rather
+#   than skipped, which is the honest way to say "does not apply here".
+#
+# Paid off on 2026-11-25, taken out on 2026-12-03:
+#
+#   skip prefixes-do-not-clobber   "No prefix left to defend": the tests before it
+#                                  withdraw TEST_PREFIX, and the guard asked for an
+#                                  address, not for the prefix, so it never advertised
+#                                  again. It does since (net_slaac_ra.py), and the case
+#                                  passed in every T1S soak from 2026-11-25 on - while
+#                                  this entry still excused a skip of it.
+#
+# Taken out on 2026-12-16:
+#
+#   fail v6-overlong-duid  "a conforming 130-octet DUID was refused", only after the
+#                          v6 cases before it (2026-08-27, T1S). Its guess - the
+#                          v6 pool filling across tests - was the mechanism, by a
+#                          restart that did not happen: restart_servers sent
+#                          dhcpd stop/start over the admin port and never read
+#                          the replies, and a session over adminSessionRate is
+#                          reset unanswered. With the restart taken out the case
+#                          fails with that very message against wiznet_host.
+#                          restart_servers now reads each reply, checks the pool
+#                          empty and running, retries, and raises if it cannot;
+#                          the case names leftover leases, no answer in 4 s, or an
+#                          ADVERTISE with its status. The stack's code of that
+#                          day is in no repository, so this is a reproduction,
+#                          not proof of that day. Not seen since: 0 failures in
+#                          471 runs of every soak record from 2026-11-24 to
+#                          2026-12-14 (T1S, CH390, W5500, dual;
+#                          build/soak/*/cycle*/dhcp.log).
+# ---------------------------------------------------------------------------

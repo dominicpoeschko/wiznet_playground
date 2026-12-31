@@ -1,0 +1,13 @@
+# The functions that read a painted stack for its deepest touched word (src/StackUsage.hpp, Core1::stackHighWater()).
+# They read words that belong to nobody's object - between and below live frames - and core 0 reads core 1's stack
+# while core 1 runs on it: that is the measurement, and what it reads it only compares with the paint.
+[address]
+fun:_ZN2HW10PaintSweep4stepEm
+fun:_ZN2HW10StackUsage4usedEv
+fun:_ZN2HW10StackUsage5paintEv
+fun:_ZN5Core114stackHighWaterEv
+[thread]
+fun:_ZN2HW10PaintSweep4stepEm
+fun:_ZN2HW10StackUsage4usedEv
+fun:_ZN2HW10StackUsage5paintEv
+fun:_ZN5Core114stackHighWaterEv
