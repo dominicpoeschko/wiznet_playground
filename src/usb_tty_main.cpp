@@ -23,9 +23,6 @@
 //                  device bulk: throughput and byte-exactness without echoing
 //                  them back through the slower direction.
 //   stats          rx/tx byte and line counters - what the device saw.
-//
-// Composition mirrors ai_aw41_omniscope_fw, the one other firmware in ~/repos
-// that drives this stack, so an API change there and here breaks the same way.
 
 #include "HWConfig.hpp"
 #include "HWConfigCommon.hpp"
