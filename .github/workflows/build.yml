@@ -68,7 +68,7 @@ jobs:
       - name: Run the dual-core wiring on two threads
         working-directory: wiznet_playground
         run: |
-          cmake -S host -B build/host -G Ninja -DCMAKE_CXX_COMPILER=clang++
+          cmake -S host -B build/host -G Ninja -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_COMPILE_WARNING_AS_ERROR=ON
           cmake --build build/host --target dual_core_test dual_core_test_tsan wiznet_host_dual
           build/host/dual_core_test
           build/host/dual_core_test_tsan
@@ -81,7 +81,7 @@ jobs:
       - name: Build the application as a Linux program
         working-directory: wiznet_playground
         run: |
-          cmake -S host -B build/host -G Ninja -DCMAKE_CXX_COMPILER=clang++
+          cmake -S host -B build/host -G Ninja -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_COMPILE_WARNING_AS_ERROR=ON
           # `irqload`: its bounds, its schedule and that every job ends (src/services/IrqLoad.hpp)
           cmake --build build/host --target irq_load_test
           build/host/irq_load_test
@@ -112,8 +112,11 @@ jobs:
       - name: Configure git safe directory
         run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
+      # fw.py (the image's Kvasir_SDK): a warning fails the step; Ninja, because it builds without -j
       - name: Build firmware
-        run: ./scripts/build.sh
+        run: |
+          ./scripts/configure.sh docker_build -DUSE_FORCE_FETCH=ON -G Ninja
+          python3 -B /opt/kvasir/tools/fw.py build-all --tree docker_build --ok "the firmware built warning-free"
 
       # What the network code in RAM calls in flash: a new function that is neither marked (KVASIR_WARM_FUNC) nor in the
       # list fails here, by name. The list says how it is made.
